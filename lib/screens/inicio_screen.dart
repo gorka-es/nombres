@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/partida.dart';
 import 'nueva_partida_screen.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -206,7 +206,8 @@ class _InicioScreenState extends State<InicioScreen> {
     );
   }
 
-  Future<void> _confirmarEliminacion(Partida partida) async {
+  
+Future<void> _confirmarEliminacion(Partida partida) async {
   final confirmar = await showDialog<bool>(
     context: context,
     builder: (context) {
@@ -238,6 +239,12 @@ class _InicioScreenState extends State<InicioScreen> {
 
   if (confirmar != true || !mounted) return;
 
+  // Eliminar realmente la partida del almacenamiento.
+  await widget.partidasRepository.eliminarPartida(partida);
+
+  if (!mounted) return;
+
+  // Actualizar la lista de partidas.
   final lista = await widget.partidasRepository.obtenerPartidas();
 
   if (!mounted) return;
@@ -246,4 +253,5 @@ class _InicioScreenState extends State<InicioScreen> {
     partidas = lista;
   });
 }
+
 }

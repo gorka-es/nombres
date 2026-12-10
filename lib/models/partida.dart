@@ -1,11 +1,42 @@
+
+import 'dart:math';
+
 class Partida {
   final int id;
+  final String uuid;
   final String nombre;
   final String genero;
 
   Partida({
     required this.id,
+    String? uuid,
     required this.nombre,
     required this.genero,
-  });
+  }) : uuid = uuid ?? _generarUuidV4();
+}
+
+/// Genera un identificador UUID versión 4 sin dependencias externas.
+String _generarUuidV4() {
+  final random = Random.secure();
+
+  final bytes = List<int>.generate(
+    16,
+    (_) => random.nextInt(256),
+  );
+
+  // Versión 4.
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+
+  // Variante RFC 4122.
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  final hex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
+
+  return '${hex.substring(0, 8)}-'
+      '${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-'
+      '${hex.substring(16, 20)}-'
+      '${hex.substring(20, 32)}';
 }

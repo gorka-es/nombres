@@ -11,6 +11,7 @@ abstract class EleccionesRepository {
 
   Future<void> guardarEleccion({
     required int partidaId,
+    String? partidaUuid,
     required String nombreId,
     required EstadoEleccion estado,
   });

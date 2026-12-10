@@ -1,5 +1,8 @@
+
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/eleccion_nombre.dart';
 
 class EleccionesService {
@@ -45,6 +48,7 @@ class EleccionesService {
 
   static Future<void> guardarEleccion({
     required int partidaId,
+    String? partidaUuid,
     required String nombreId,
     required EstadoEleccion estado,
   }) async {
@@ -60,6 +64,7 @@ class EleccionesService {
 
     _elecciones[clave] = EleccionNombre(
       partidaId: partidaId,
+      partidaUuid: partidaUuid,
       nombreId: nombreId,
       estado: estado,
     );

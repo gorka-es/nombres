@@ -5,9 +5,8 @@ import '../../services/elecciones_service.dart';
 
 class EleccionesLocalRepository implements EleccionesRepository {
   @override
-  Future<void> cargarElecciones() {
-    return EleccionesService.cargarElecciones();
-  }
+  Future<void> cargarElecciones() =>
+      EleccionesService.cargarElecciones();
 
   @override
   Future<EstadoEleccion?> obtenerEstado(
@@ -20,11 +19,13 @@ class EleccionesLocalRepository implements EleccionesRepository {
   @override
   Future<void> guardarEleccion({
     required int partidaId,
+    String? partidaUuid,
     required String nombreId,
     required EstadoEleccion estado,
   }) {
     return EleccionesService.guardarEleccion(
       partidaId: partidaId,
+      partidaUuid: partidaUuid,
       nombreId: nombreId,
       estado: estado,
     );
