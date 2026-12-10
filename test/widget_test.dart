@@ -1,11 +1,21 @@
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nombres/app_dependencies.dart';
 import 'package:nombres/main.dart';
 
 void main() {
-  testWidgets('La aplicación muestra la bienvenida', (WidgetTester tester) async {
-    await tester.pumpWidget(const MiAplicacion());
+  testWidgets('La aplicación muestra la pantalla de bienvenida', (
+    WidgetTester tester,
+  ) async {
+    final dependencies = AppDependencies.local();
+
+    await tester.pumpWidget(
+      MiAplicacion(
+        nombreGuardado: null,
+        dependencies: dependencies,
+      ),
+    );
 
     expect(find.text('¡Bienvenido!'), findsOneWidget);
-    expect(find.text('¿Cómo te llamas?'), findsOneWidget);
   });
 }

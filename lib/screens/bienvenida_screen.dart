@@ -1,9 +1,24 @@
+
 import 'package:flutter/material.dart';
 import 'inicio_screen.dart';
-import '../services/almacenamiento_service.dart';
+import '../repositories/almacenamiento_repository.dart';
+import '../repositories/partidas_repository.dart';
+import '../repositories/nombres_repository.dart';
+import '../repositories/elecciones_repository.dart';
 
 class BienvenidaScreen extends StatefulWidget {
-  const BienvenidaScreen({super.key});
+  final AlmacenamientoRepository almacenamiento;
+  final PartidasRepository partidasRepository;
+  final NombresRepository nombresRepository;
+  final EleccionesRepository eleccionesRepository;
+
+  const BienvenidaScreen({
+    super.key,
+    required this.almacenamiento,
+    required this.partidasRepository,
+    required this.nombresRepository,
+    required this.eleccionesRepository,
+  });
 
   @override
   State<BienvenidaScreen> createState() => _BienvenidaScreenState();
@@ -19,23 +34,26 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
     super.dispose();
   }
 
+  Future<void> _continuar() async {
+    if (!_formKey.currentState!.validate()) return;
 
-Future<void> _continuar() async {
-  if (!_formKey.currentState!.validate()) return;
+    final nombre = _nombreController.text.trim();
 
-  final nombre = _nombreController.text.trim();
+    await widget.almacenamiento.guardarNombre(nombre);
 
-  await AlmacenamientoService.guardarNombre(nombre);
+    if (!mounted) return;
 
-  if (!mounted) return;
-
-  Navigator.of(context).pushReplacement(
-    MaterialPageRoute(
-      builder: (_) => InicioScreen(nombre: nombre),
-    ),
-  );
-}
-
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => InicioScreen(
+          nombre: nombre,
+          partidasRepository: widget.partidasRepository,
+          nombresRepository: widget.nombresRepository,
+          eleccionesRepository: widget.eleccionesRepository,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

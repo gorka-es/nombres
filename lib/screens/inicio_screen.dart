@@ -1,17 +1,25 @@
 
 import 'package:flutter/material.dart';
 import '../models/partida.dart';
-import '../services/partidas_service.dart';
 import 'nueva_partida_screen.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'seleccion_nombres_screen.dart';
+import '../repositories/partidas_repository.dart';
+import '../repositories/nombres_repository.dart';
+import '../repositories/elecciones_repository.dart';
 
 class InicioScreen extends StatefulWidget {
   final String nombre;
+  final PartidasRepository partidasRepository;
+  final NombresRepository nombresRepository;
+  final EleccionesRepository eleccionesRepository;
 
   const InicioScreen({
     super.key,
     required this.nombre,
+    required this.partidasRepository,
+    required this.nombresRepository,
+    required this.eleccionesRepository,
   });
 
   @override
@@ -24,7 +32,17 @@ class _InicioScreenState extends State<InicioScreen> {
   @override
   void initState() {
     super.initState();
-    partidas = PartidasService.obtenerPartidas();
+    _cargarPartidas();
+  }
+
+  Future<void> _cargarPartidas() async {
+    final lista = await widget.partidasRepository.obtenerPartidas();
+
+    if (!mounted) return;
+
+    setState(() {
+      partidas = lista;
+    });
   }
 
   Future<void> _nuevaPartida() async {
@@ -35,17 +53,23 @@ class _InicioScreenState extends State<InicioScreen> {
     );
     if (genero == null || !mounted) return;
     // Crear y guardar la partida.
-    final partida = await PartidasService.crearPartida(genero);
+    final partida = await widget.partidasRepository.crearPartida(genero);
     if (!mounted) return;
     // Actualizar la lista de partidas.
-    setState(() {
-      partidas = PartidasService.obtenerPartidas();
-    });
+    final lista = await widget.partidasRepository.obtenerPartidas();
+
+      if (!mounted) return;
+
+      setState(() {
+        partidas = lista;
+      });
     // Entrar directamente en la partida creada.
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SeleccionNombresScreen(
           partida: partida,
+          nombresRepository: widget.nombresRepository,
+          eleccionesRepository: widget.eleccionesRepository,
         ),
       ),
     );
@@ -112,6 +136,8 @@ class _InicioScreenState extends State<InicioScreen> {
                                   MaterialPageRoute(
                                     builder: (_) => SeleccionNombresScreen(
                                       partida: partida,
+                                      nombresRepository: widget.nombresRepository,
+                                      eleccionesRepository: widget.eleccionesRepository,
                                     ),
                                   ),
                                 );
@@ -212,12 +238,12 @@ class _InicioScreenState extends State<InicioScreen> {
 
   if (confirmar != true || !mounted) return;
 
-  await PartidasService.eliminarPartida(partida.id);
+  final lista = await widget.partidasRepository.obtenerPartidas();
 
   if (!mounted) return;
 
   setState(() {
-    partidas = PartidasService.obtenerPartidas();
+    partidas = lista;
   });
 }
 }

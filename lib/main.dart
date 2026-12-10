@@ -1,32 +1,38 @@
+
 import 'package:flutter/material.dart';
+
+import 'app_dependencies.dart';
 import 'screens/bienvenida_screen.dart';
 import 'screens/inicio_screen.dart';
-import 'services/almacenamiento_service.dart';
 import 'theme/app_theme.dart';
-import 'services/partidas_service.dart';
-import 'services/nombres_service.dart';
-import 'services/elecciones_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final nombre = await AlmacenamientoService.obtenerNombre();
+  final dependencies = AppDependencies.local();
 
-  await PartidasService.cargarPartidas();
+  final nombre = await dependencies.almacenamiento.obtenerNombre();
 
-  await NombresService.cargarNombres();
+  await dependencies.partidas.cargarPartidas();
+  await dependencies.nombres.cargarNombres();
+  await dependencies.elecciones.cargarElecciones();
 
-  await EleccionesService.cargarElecciones();
-
-  runApp(MiAplicacion(nombreGuardado: nombre));
+  runApp(
+    MiAplicacion(
+      nombreGuardado: nombre,
+      dependencies: dependencies,
+    ),
+  );
 }
 
 class MiAplicacion extends StatelessWidget {
   final String? nombreGuardado;
+  final AppDependencies dependencies;
 
   const MiAplicacion({
     super.key,
     this.nombreGuardado,
+    required this.dependencies,
   });
 
   @override
@@ -36,8 +42,18 @@ class MiAplicacion extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: nombreGuardado == null || nombreGuardado!.isEmpty
-          ? const BienvenidaScreen()
-          : InicioScreen(nombre: nombreGuardado!),
+          ? BienvenidaScreen(
+              almacenamiento: dependencies.almacenamiento,
+              partidasRepository: dependencies.partidas,
+              nombresRepository: dependencies.nombres,
+              eleccionesRepository: dependencies.elecciones,
+            )
+          : InicioScreen(
+              nombre: nombreGuardado!,
+              partidasRepository: dependencies.partidas,
+              nombresRepository: dependencies.nombres,
+              eleccionesRepository: dependencies.elecciones,
+            ),
     );
   }
 }
