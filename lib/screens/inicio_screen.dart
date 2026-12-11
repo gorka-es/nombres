@@ -1,12 +1,13 @@
-
 import 'package:material_ui/material_ui.dart';
-import '../models/partida.dart';
-import 'nueva_partida_screen.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'seleccion_nombres_screen.dart';
+
+import '../models/partida.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
+import '../theme/app_theme.dart';
+import 'nueva_partida_screen.dart';
+import 'seleccion_nombres_screen.dart';
 
 class InicioScreen extends StatefulWidget {
   final String nombre;
@@ -47,24 +48,36 @@ class _InicioScreenState extends State<InicioScreen> {
 
   Future<void> _nuevaPartida() async {
     final genero = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => const NuevaPartidaScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const NuevaPartidaScreen()),
     );
+
     if (genero == null || !mounted) return;
-    // Crear y guardar la partida.
+
     final partida = await widget.partidasRepository.crearPartida(genero);
+
     if (!mounted) return;
-    // Actualizar la lista de partidas.
+
     final lista = await widget.partidasRepository.obtenerPartidas();
 
-      if (!mounted) return;
+    if (!mounted) return;
 
-      setState(() {
-        partidas = lista;
-      });
-    // Entrar directamente en la partida creada.
+    setState(() {
+      partidas = lista;
+    });
+
     await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SeleccionNombresScreen(
+          partida: partida,
+          nombresRepository: widget.nombresRepository,
+          eleccionesRepository: widget.eleccionesRepository,
+        ),
+      ),
+    );
+  }
+
+  void _abrirPartida(Partida partida) {
+    Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SeleccionNombresScreen(
           partida: partida,
@@ -78,101 +91,218 @@ class _InicioScreenState extends State<InicioScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.marfil,
       appBar: AppBar(
-        title: const Text('Mis partidas'),
+        title: const Text(
+          'Nombres',
+          style: TextStyle(
+            fontFamily: 'serif',
+            fontSize: 24,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.5,
+          ),
+        ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '¡Hola, ${widget.nombre}!',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 8),
-            const Text('Aquí podrás gestionar tus partidas.'),
-            const SizedBox(height: 24),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _cabecera(),
 
-            Expanded(
-              child: partidas.isEmpty
-                  ? _pantallaVacia()
-                  : ListView.builder(
-                      itemCount: partidas.length,
-                      itemBuilder: (context, index) {
-                        final partida = partidas[index];
+                  const SizedBox(height: 32),
 
-                        final esMasculino =
-                            partida.genero == 'Masculino';
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Mis partidas',
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 25,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textoPrincipal,
+                        ),
+                      ),
+                      Text(
+                        '${partidas.length} '
+                        '${partidas.length == 1 ? 'partida' : 'partidas'}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.verdeOliva,
+                        ),
+                      ),
+                    ],
+                  ),
 
-                        final color = esMasculino
-                            ? Colors.blue
-                            : Colors.pink;
+                  const SizedBox(height: 16),
 
-                        return Slidable(
-                          key: ValueKey(partida.id),
-
-                          endActionPane: ActionPane(
-                            motion: const DrawerMotion(),
-                            extentRatio: 0.25,
-                            children: [
-                              SlidableAction(
-                                onPressed: (_) {
-                                  _confirmarEliminacion(partida);
-                                },
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                                icon: Icons.delete,
-                                label: 'Eliminar',
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ],
+                  Expanded(
+                    child: partidas.isEmpty
+                        ? _pantallaVacia()
+                        : ListView.separated(
+                            itemCount: partidas.length,
+                            padding: const EdgeInsets.only(bottom: 16),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              return _tarjetaPartida(partidas[index]);
+                            },
                           ),
+                  ),
 
-                          child: Card(
-                            child: ListTile(
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => SeleccionNombresScreen(
-                                      partida: partida,
-                                      nombresRepository: widget.nombresRepository,
-                                      eleccionesRepository: widget.eleccionesRepository,
-                                    ),
-                                  ),
-                                );
-                              },
-                              leading: CircleAvatar(
-                                backgroundColor: color.withValues(alpha: 0.15),
-                                child: Icon(
-                                  Icons.favorite,
-                                  color: color,
-                                ),
-                              ),
-                              title: Text(partida.nombre),
-                              subtitle: Text(
-                                'Nombres ${partida.genero.toLowerCase()}',
-                              ),
-                              trailing: const Icon(
-                                Icons.arrow_forward_ios,
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                  const SizedBox(height: 12),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _nuevaPartida,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Crear nueva partida'),
                     ),
-            ),
+                  ),
 
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _nuevaPartida,
-                icon: const Icon(Icons.add),
-                label: const Text('Nuevo nombre'),
+                  const SizedBox(height: 12),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cabecera() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppTheme.verdeClaro,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '¡Hola, ${widget.nombre}!',
+                  style: const TextStyle(
+                    fontFamily: 'serif',
+                    fontSize: 27,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.textoPrincipal,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Vuestros nombres empiezan aquí. '
+                  'Cada elección os acerca un poquito más.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: AppTheme.verdeOliva,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Icon(Icons.spa_outlined, size: 48, color: AppTheme.verdeOliva),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjetaPartida(Partida partida) {
+    final esMasculino = partida.genero == 'Masculino';
+
+    final color = esMasculino ? AppTheme.verdeOliva : const Color(0xFFAD8C78);
+
+    final icono = esMasculino
+        ? Icons.eco_outlined
+        : Icons.local_florist_outlined;
+
+    return Slidable(
+      key: ValueKey(partida.id),
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        extentRatio: 0.28,
+        children: [
+          SlidableAction(
+            onPressed: (_) => _confirmarEliminacion(partida),
+            backgroundColor: const Color(0xFFAD625A),
+            foregroundColor: Colors.white,
+            icon: Icons.delete_outline,
+            label: 'Eliminar',
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: () => _abrirPartida(partida),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.verdeClaro),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icono, color: color, size: 27),
+                ),
+
+                const SizedBox(width: 16),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        partida.nombre,
+                        style: const TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textoPrincipal,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Nombres ${partida.genero.toLowerCase()}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.verdeOliva,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                  color: AppTheme.verdeSalvia,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -180,78 +310,99 @@ class _InicioScreenState extends State<InicioScreen> {
 
   Widget _pantallaVacia() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.favorite_border,
-            size: 64,
-            color: Colors.pinkAccent,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                decoration: const BoxDecoration(
+                  color: AppTheme.verdeClaro,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.spa_outlined,
+                  size: 58,
+                  color: AppTheme.verdeOliva,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Todo empieza con una elección',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 22,
+                  color: AppTheme.textoPrincipal,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Todavía no tienes partidas.\n'
+                'Crea la primera y empieza a descubrir nombres.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.6,
+                  color: AppTheme.verdeOliva,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Todavía no tienes partidas',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            '¡Crea una para empezar a elegir nombres!',
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  
-Future<void> _confirmarEliminacion(Partida partida) async {
-  final confirmar = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      return AlertDialog(
-        title: const Text('Eliminar partida'),
-        content: Text(
-          '¿Estás seguro de que quieres eliminar "${partida.nombre}"?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(false);
-            },
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
+  Future<void> _confirmarEliminacion(Partida partida) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppTheme.marfil,
+          title: const Text(
+            'Eliminar partida',
+            style: TextStyle(
+              fontFamily: 'serif',
+              color: AppTheme.textoPrincipal,
             ),
-            onPressed: () {
-              Navigator.of(context).pop(true);
-            },
-            child: const Text('Eliminar'),
           ),
-        ],
-      );
-    },
-  );
+          content: Text(
+            '¿Estás seguro de que quieres eliminar '
+            '"${partida.nombre}"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFAD625A),
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
 
-  if (confirmar != true || !mounted) return;
+    if (confirmar != true || !mounted) return;
 
-  // Eliminar realmente la partida del almacenamiento.
-  await widget.partidasRepository.eliminarPartida(partida);
+    await widget.partidasRepository.eliminarPartida(partida);
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  // Actualizar la lista de partidas.
-  final lista = await widget.partidasRepository.obtenerPartidas();
+    final lista = await widget.partidasRepository.obtenerPartidas();
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  setState(() {
-    partidas = lista;
-  });
-}
-
+    setState(() {
+      partidas = lista;
+    });
+  }
 }

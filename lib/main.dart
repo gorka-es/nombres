@@ -7,8 +7,6 @@ import 'theme/app_theme.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config/supabase_config.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

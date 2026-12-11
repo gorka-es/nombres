@@ -1,10 +1,11 @@
-
 import 'package:material_ui/material_ui.dart';
+
 import 'inicio_screen.dart';
 import '../repositories/almacenamiento_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
+import '../theme/app_theme.dart';
 
 class BienvenidaScreen extends StatefulWidget {
   final AlmacenamientoRepository almacenamiento;
@@ -58,56 +59,198 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.marfil,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.favorite,
-                    size: 64,
-                    color: Color(0xFF7868A6),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(
-                    '¡Bienvenido!',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Vamos a descubrir juntos nombres especiales.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 36),
-                  TextFormField(
-                    controller: _nombreController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: '¿Cómo te llamas?',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.person_outline),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Ilustración principal.
+                    Container(
+                      width: 116,
+                      height: 116,
+                      decoration: BoxDecoration(
+                        color: AppTheme.verdeClaro,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppTheme.arena, width: 1),
+                      ),
+                      child: const Icon(
+                        Icons.spa_outlined,
+                        size: 62,
+                        color: AppTheme.verdeOliva,
+                      ),
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Escribe tu nombre para continuar';
-                      }
-                      return null;
-                    },
-                    onFieldSubmitted: (_) => _continuar(),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _continuar,
-                      child: const Text('Continuar'),
+
+                    const SizedBox(height: 30),
+
+                    // Nombre de la aplicación.
+                    const Text(
+                      'Nombres',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 43,
+                        fontWeight: FontWeight.w500,
+                        color: AppTheme.textoPrincipal,
+                        letterSpacing: 1.2,
+                      ),
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 12),
+
+                    // Separador decorativo.
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(width: 55, height: 1, color: AppTheme.arena),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Icon(
+                            Icons.favorite,
+                            size: 15,
+                            color: AppTheme.verdeOliva,
+                          ),
+                        ),
+                        Container(width: 55, height: 1, color: AppTheme.arena),
+                      ],
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    const Text(
+                      'Cada nombre tiene una historia.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 23,
+                        height: 1.4,
+                        color: AppTheme.textoPrincipal,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    const Text(
+                      'Vamos a descubrir juntos nombres especiales '
+                      'y encontrar aquellos que os enamoren.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.6,
+                        color: AppTheme.verdeOliva,
+                      ),
+                    ),
+
+                    const SizedBox(height: 42),
+
+                    // Tarjeta del formulario.
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: AppTheme.verdeClaro,
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.textoPrincipal.withValues(
+                              alpha: 0.05,
+                            ),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Antes de empezar...',
+                            style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 21,
+                              color: AppTheme.textoPrincipal,
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            '¿Cómo te llamas?',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppTheme.verdeOliva,
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          TextFormField(
+                            controller: _nombreController,
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.done,
+                            decoration: const InputDecoration(
+                              hintText: 'Escribe tu nombre',
+                              prefixIcon: Icon(
+                                Icons.person_outline,
+                                color: AppTheme.verdeOliva,
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Escribe tu nombre para continuar';
+                              }
+                              return null;
+                            },
+                            onFieldSubmitted: (_) => _continuar(),
+                          ),
+
+                          const SizedBox(height: 22),
+
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _continuar,
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 3),
+                                child: Text('Comenzar'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.eco_outlined,
+                          size: 15,
+                          color: AppTheme.verdeSalvia,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Una bonita historia empieza aquí',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.verdeOliva,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

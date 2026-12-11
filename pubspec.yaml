@@ -40,6 +40,7 @@ dependencies:
   flutter_card_swiper: ^7.2.0
   supabase_flutter: ^2.18.4
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
