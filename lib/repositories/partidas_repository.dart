@@ -1,4 +1,3 @@
-
 import '../models/partida.dart';
 
 abstract class PartidasRepository {
@@ -6,7 +5,7 @@ abstract class PartidasRepository {
 
   Future<List<Partida>> obtenerPartidas();
 
-  Future<Partida> crearPartida(String genero);
+  Future<Partida> crearPartida(String genero, {bool incluirUnisex = false});
 
   Future<void> eliminarPartida(Partida partida);
 }

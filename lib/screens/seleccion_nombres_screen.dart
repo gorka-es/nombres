@@ -9,6 +9,7 @@ import '../models/eleccion_nombre.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
 import '../theme/app_theme.dart';
+import 'nombres_guardados_screen.dart';
 
 enum _TipoAnimacion { rechazo, meGusta, favorito }
 
@@ -68,6 +69,39 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
     super.dispose();
   }
 
+  Future<void> _abrirNombresGuardados() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NombresGuardadosScreen(
+          partida: widget.partida,
+          nombresRepository: widget.nombresRepository,
+          eleccionesRepository: widget.eleccionesRepository,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    // Actualizar los estados visibles sin reiniciar la baraja ni su progreso.
+    final nombresBase = widget.partida.genero == 'Masculino'
+        ? await widget.nombresRepository.obtenerMasculinos()
+        : await widget.nombresRepository.obtenerFemeninos();
+
+    final nombresUnisex = widget.partida.incluirUnisex
+        ? await widget.nombresRepository.obtenerUnisex()
+        : <Nombre>[];
+
+    for (final nombre in [...nombresBase, ...nombresUnisex]) {
+      _estados[nombre.id] = await widget.eleccionesRepository.obtenerEstado(
+        widget.partida.id,
+        nombre.id,
+      );
+    }
+
+    if (mounted) setState(() {});
+  }
+
   void _mostrarAnimacion(_TipoAnimacion tipo) {
     if (!mounted) return;
 
@@ -79,9 +113,16 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
   }
 
   Future<void> _cargarBaraja() async {
-    final nombres = widget.partida.genero == 'Masculino'
+    final nombresBase = widget.partida.genero == 'Masculino'
         ? await widget.nombresRepository.obtenerMasculinos()
         : await widget.nombresRepository.obtenerFemeninos();
+
+    // Añadir Unisex únicamente si se activó al crear la partida.
+    final nombresUnisex = widget.partida.incluirUnisex
+        ? await widget.nombresRepository.obtenerUnisex()
+        : <Nombre>[];
+
+    final nombres = [...nombresBase, ...nombresUnisex];
 
     final List<Nombre> disponibles = [];
 
@@ -188,6 +229,16 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         backgroundColor: AppTheme.marfil,
+        actions: [
+          IconButton(
+            tooltip: 'Nombres guardados',
+            onPressed: _abrirNombresGuardados,
+            icon: const Icon(
+              Icons.bookmarks_outlined,
+              color: AppTheme.verdeOliva,
+            ),
+          ),
+        ],
       ),
       body: _cargando
           ? const Center(

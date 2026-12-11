@@ -53,7 +53,43 @@ class _InicioScreenState extends State<InicioScreen> {
 
     if (genero == null || !mounted) return;
 
-    final partida = await widget.partidasRepository.crearPartida(genero);
+    final incluirUnisex = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppTheme.marfil,
+          title: const Text(
+            '¿Incluir nombres Unisex?',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              color: AppTheme.textoPrincipal,
+            ),
+          ),
+          content: const Text(
+            'Además de los nombres de la baraja elegida, '
+            'podrás descubrir nombres Unisex en esta partida.',
+            style: TextStyle(height: 1.5, color: AppTheme.textoPrincipal),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('No, gracias'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sí, incluirlos'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (incluirUnisex == null || !mounted) return;
+
+    final partida = await widget.partidasRepository.crearPartida(
+      genero,
+      incluirUnisex: incluirUnisex,
+    );
 
     if (!mounted) return;
 

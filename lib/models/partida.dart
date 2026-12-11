@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 class Partida {
@@ -6,12 +5,14 @@ class Partida {
   final String uuid;
   final String nombre;
   final String genero;
+  final bool incluirUnisex;
 
   Partida({
     required this.id,
     String? uuid,
     required this.nombre,
     required this.genero,
+    this.incluirUnisex = false,
   }) : uuid = uuid ?? _generarUuidV4();
 }
 
@@ -19,10 +20,7 @@ class Partida {
 String _generarUuidV4() {
   final random = Random.secure();
 
-  final bytes = List<int>.generate(
-    16,
-    (_) => random.nextInt(256),
-  );
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
 
   // Versión 4.
   bytes[6] = (bytes[6] & 0x0f) | 0x40;

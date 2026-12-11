@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:csv/csv.dart';
 
@@ -21,23 +20,14 @@ class NombresService {
       'assets/data/eoda_nombres_f.csv',
     );
 
-    _nombresMasculinos = _convertirCSV(
-      csvMasculinos,
-      'Masculino',
-    );
+    _nombresMasculinos = _convertirCSV(csvMasculinos, 'Masculino');
 
-    _nombresFemeninos = _convertirCSV(
-      csvFemeninos,
-      'Femenino',
-    );
+    _nombresFemeninos = _convertirCSV(csvFemeninos, 'Femenino');
 
     _cargados = true;
   }
 
-  static List<Nombre> _convertirCSV(
-    String contenido,
-    String genero,
-  ) {
+  static List<Nombre> _convertirCSV(String contenido, String genero) {
     contenido = contenido.replaceFirst('\uFEFF', '');
 
     final filas = Csv(
@@ -79,13 +69,15 @@ class NombresService {
       final nombre = fila[indiceNombre].toString().trim();
       if (nombre.isEmpty) continue;
 
-      nombres.add(Nombre(
-        id: id,
-        nombre: nombre,
-        genero: genero,
-        referencias: fila[indiceReferencias].toString().trim(),
-        significado: fila[indiceSignificado].toString().trim(),
-      ));
+      nombres.add(
+        Nombre(
+          id: id,
+          nombre: nombre,
+          genero: genero,
+          referencias: fila[indiceReferencias].toString().trim(),
+          significado: fila[indiceSignificado].toString().trim(),
+        ),
+      );
     }
 
     return nombres;
@@ -97,6 +89,12 @@ class NombresService {
 
   static List<Nombre> obtenerFemeninos() {
     return List.unmodifiable(_nombresFemeninos);
+  }
+
+  static final List<Nombre> _nombresUnisex = [];
+
+  static List<Nombre> obtenerUnisex() {
+    return List.unmodifiable(_nombresUnisex);
   }
 
   static bool get estanCargados => _cargados;

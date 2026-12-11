@@ -1,4 +1,3 @@
-
 import '../models/nombre.dart';
 
 abstract class NombresRepository {
@@ -9,4 +8,6 @@ abstract class NombresRepository {
   Future<List<Nombre>> obtenerFemeninos();
 
   Future<bool> estanCargados();
+
+  Future<List<Nombre>> obtenerUnisex();
 }

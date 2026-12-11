@@ -1,4 +1,3 @@
-
 import '../../models/nombre.dart';
 import '../../repositories/nombres_repository.dart';
 import '../../services/nombres_service.dart';
@@ -22,5 +21,10 @@ class NombresLocalRepository implements NombresRepository {
   @override
   Future<bool> estanCargados() async {
     return NombresService.estanCargados;
+  }
+
+  @override
+  Future<List<Nombre>> obtenerUnisex() async {
+    return NombresService.obtenerUnisex();
   }
 }

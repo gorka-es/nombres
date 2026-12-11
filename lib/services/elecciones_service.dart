@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,19 +28,13 @@ class EleccionesService {
         Map<String, dynamic>.from(elemento),
       );
 
-      final clave = _crearClave(
-        eleccion.partidaId,
-        eleccion.nombreId,
-      );
+      final clave = _crearClave(eleccion.partidaId, eleccion.nombreId);
 
       _elecciones[clave] = eleccion;
     }
   }
 
-  static EstadoEleccion? obtenerEstado(
-    int partidaId,
-    String nombreId,
-  ) {
+  static EstadoEleccion? obtenerEstado(int partidaId, String nombreId) {
     final clave = _crearClave(partidaId, nombreId);
     return _elecciones[clave]?.estado;
   }
@@ -72,6 +65,14 @@ class EleccionesService {
     await _guardar();
   }
 
+  static Future<void> eliminarEleccion(int partidaId, String nombreId) async {
+    final clave = _crearClave(partidaId, nombreId);
+
+    _elecciones.remove(clave);
+
+    await _guardar();
+  }
+
   static Future<void> _guardar() async {
     final preferencias = await SharedPreferences.getInstance();
 
@@ -79,9 +80,24 @@ class EleccionesService {
         .map((eleccion) => eleccion.toJson())
         .toList();
 
-    await preferencias.setString(
-      _claveElecciones,
-      jsonEncode(datos),
+    await preferencias.setString(_claveElecciones, jsonEncode(datos));
+  }
+
+  static Future<void> actualizarEleccion({
+    required int partidaId,
+    String? partidaUuid,
+    required String nombreId,
+    required EstadoEleccion estado,
+  }) async {
+    final clave = _crearClave(partidaId, nombreId);
+
+    _elecciones[clave] = EleccionNombre(
+      partidaId: partidaId,
+      partidaUuid: partidaUuid,
+      nombreId: nombreId,
+      estado: estado,
     );
+
+    await _guardar();
   }
 }

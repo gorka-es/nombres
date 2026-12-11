@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +14,7 @@ class PartidasService {
 
   // Cargar las partidas guardadas.
   // Las partidas antiguas reciben un UUID automáticamente.
+  // Si no tienen incluirUnisex, se considera false.
   static Future<void> cargarPartidas() async {
     final preferencias = await SharedPreferences.getInstance();
 
@@ -30,12 +30,12 @@ class PartidasService {
       for (final elemento in lista) {
         final uuidGuardado = elemento['uuid'];
 
-        final String? uuid = uuidGuardado is String &&
-                uuidGuardado.trim().isNotEmpty
+        final String? uuid =
+            uuidGuardado is String && uuidGuardado.trim().isNotEmpty
             ? uuidGuardado
             : null;
 
-        if (uuid == null) {
+        if (uuid == null || !elemento.containsKey('incluirUnisex')) {
           necesitaMigracion = true;
         }
 
@@ -45,26 +45,22 @@ class PartidasService {
             uuid: uuid,
             nombre: elemento['nombre'],
             genero: elemento['genero'],
+            incluirUnisex: elemento['incluirUnisex'] == true,
           ),
         );
       }
     }
 
-    // Mantener los identificadores internos únicos.
-    final siguienteGuardado =
-        preferencias.getInt(_claveSiguienteId) ?? 1;
+    final siguienteGuardado = preferencias.getInt(_claveSiguienteId) ?? 1;
 
     final maxId = _partidas.isEmpty
         ? 0
         : _partidas
-            .map((partida) => partida.id)
-            .reduce((a, b) => a > b ? a : b);
+              .map((partida) => partida.id)
+              .reduce((a, b) => a > b ? a : b);
 
-    _siguienteId = siguienteGuardado > maxId
-        ? siguienteGuardado
-        : maxId + 1;
+    _siguienteId = siguienteGuardado > maxId ? siguienteGuardado : maxId + 1;
 
-    // Guardar los UUID nuevos sin alterar las partidas existentes.
     if (necesitaMigracion) {
       await _guardarPartidas();
     }
@@ -75,8 +71,7 @@ class PartidasService {
     final numerosUsados = <int>{};
 
     for (final partida in _partidas) {
-      final coincidencia =
-          RegExp(r'^Nombre (\d+)$').firstMatch(partida.nombre);
+      final coincidencia = RegExp(r'^Nombre (\d+)$').firstMatch(partida.nombre);
 
       if (coincidencia != null) {
         final numero = int.tryParse(coincidencia.group(1)!);
@@ -96,19 +91,22 @@ class PartidasService {
     return numero;
   }
 
-  // Obtener todas las partidas.
   static List<Partida> obtenerPartidas() {
     return List.unmodifiable(_partidas);
   }
 
-  // Crear una partida.
-  static Future<Partida> crearPartida(String genero) async {
+  // Crear una partida y guardar si incluye nombres Unisex.
+  static Future<Partida> crearPartida(
+    String genero, {
+    bool incluirUnisex = false,
+  }) async {
     final numeroNombre = _obtenerSiguienteNumero();
 
     final partida = Partida(
       id: _siguienteId,
       nombre: 'Nombre $numeroNombre',
       genero: genero,
+      incluirUnisex: incluirUnisex,
     );
 
     _partidas.add(partida);
@@ -119,14 +117,12 @@ class PartidasService {
     return partida;
   }
 
-  // Eliminar una partida.
   static Future<void> eliminarPartida(int id) async {
     _partidas.removeWhere((partida) => partida.id == id);
 
     await _guardarPartidas();
   }
 
-  // Guardar las partidas y el siguiente identificador.
   static Future<void> _guardarPartidas() async {
     final preferencias = await SharedPreferences.getInstance();
 
@@ -136,17 +132,12 @@ class PartidasService {
         'uuid': partida.uuid,
         'nombre': partida.nombre,
         'genero': partida.genero,
+        'incluirUnisex': partida.incluirUnisex,
       };
     }).toList();
 
-    await preferencias.setString(
-      _clavePartidas,
-      jsonEncode(datos),
-    );
+    await preferencias.setString(_clavePartidas, jsonEncode(datos));
 
-    await preferencias.setInt(
-      _claveSiguienteId,
-      _siguienteId,
-    );
+    await preferencias.setInt(_claveSiguienteId, _siguienteId);
   }
 }

@@ -1,4 +1,3 @@
-
 import '../../models/partida.dart';
 import '../../repositories/partidas_repository.dart';
 import '../../services/partidas_service.dart';
@@ -15,8 +14,8 @@ class PartidasLocalRepository implements PartidasRepository {
   }
 
   @override
-  Future<Partida> crearPartida(String genero) {
-    return PartidasService.crearPartida(genero);
+  Future<Partida> crearPartida(String genero, {bool incluirUnisex = false}) {
+    return PartidasService.crearPartida(genero, incluirUnisex: incluirUnisex);
   }
 
   @override
