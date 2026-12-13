@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/eleccion_nombre.dart';
 import '../../repositories/elecciones_repository.dart';
 import '../../repositories/partidas_repository.dart';
-import '../../services/elecciones_service.dart';
 
 class EleccionesSupabaseRepository implements EleccionesRepository {
   final SupabaseClient supabase;
@@ -26,79 +25,31 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
 
   @override
   Future<void> cargarElecciones(String usuarioId) async {
+    if (supabase.auth.currentUser?.id != usuarioId) {
+      throw StateError('No hay una sesión válida para cargar las elecciones.');
+    }
+
     _usuarioIdActual = usuarioId;
+
     _elecciones.clear();
     _uuidPorId.clear();
     _idPorUuid.clear();
 
-    // Cargar las elecciones locales existentes.
-    await EleccionesService.cargarElecciones(usuarioId);
-    final eleccionesLocales = EleccionesService.obtenerTodas();
+    await _actualizarMapaPartidas();
 
-    // Obtener las partidas y sus identificadores UUID.
-    final partidas = await partidasRepository.obtenerPartidas();
-
-    for (final partida in partidas) {
-      _uuidPorId[partida.id] = partida.uuid;
-      _idPorUuid[partida.uuid] = partida.id;
-    }
-
-    // Recuperar las elecciones que ya existen en Supabase.
-    final respuestaInicial = await supabase
+    final respuesta = await supabase
         .from('name_choices')
         .select('game_id, name_id, state')
         .eq('user_id', usuarioId);
 
-    final clavesRemotas = <String>{};
-
-    for (final fila in respuestaInicial) {
-      final clave = _crearClave(
-        fila['game_id'] as String,
-        fila['name_id'] as String,
-      );
-      clavesRemotas.add(clave);
-    }
-
-    // Migrar únicamente las elecciones locales que no existan
-    // todavía en Supabase.
-    for (final eleccion in eleccionesLocales) {
-      String? uuid = eleccion.partidaUuid;
-
-      if (uuid != null) {
-        // Si el UUID no corresponde a una partida cargada,
-        // no migramos esa elección a otra partida por accidente.
-        if (!_idPorUuid.containsKey(uuid)) continue;
-      } else {
-        uuid = _uuidPorId[eleccion.partidaId];
-      }
-
-      if (uuid == null) continue;
-
-      final clave = _crearClave(uuid, eleccion.nombreId);
-
-      if (clavesRemotas.contains(clave)) continue;
-
-      await supabase.from('name_choices').insert({
-        'game_id': uuid,
-        'user_id': usuarioId,
-        'name_id': eleccion.nombreId,
-        'state': eleccion.estado.name,
-      });
-
-      clavesRemotas.add(clave);
-    }
-
-    // Volver a consultar para construir el estado definitivo
-    // utilizando Supabase como fuente de datos.
-    final respuestaFinal = await supabase
-        .from('name_choices')
-        .select('game_id, name_id, state')
-        .eq('user_id', usuarioId);
-
-    for (final fila in respuestaFinal) {
+    for (final fila in respuesta) {
       final uuid = fila['game_id'] as String;
       final nombreId = fila['name_id'] as String;
       final estadoTexto = fila['state'] as String;
+
+      if (!_idPorUuid.containsKey(uuid)) {
+        continue;
+      }
 
       final estado = EstadoEleccion.values.firstWhere(
         (elemento) => elemento.name == estadoTexto,
@@ -108,15 +59,20 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     }
   }
 
+  Future<void> _actualizarMapaPartidas() async {
+    final partidas = await partidasRepository.obtenerPartidas();
+
+    for (final partida in partidas) {
+      _uuidPorId[partida.id] = partida.uuid;
+      _idPorUuid[partida.uuid] = partida.id;
+    }
+  }
+
   @override
   Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId) async {
     _comprobarUsuario();
 
-    final uuid = _uuidPorId[partidaId];
-
-    if (uuid == null) {
-      throw StateError('No se encuentra el UUID de la partida.');
-    }
+    final uuid = await _obtenerUuid(partidaId, null);
 
     return _elecciones[_crearClave(uuid, nombreId)];
   }
@@ -129,7 +85,7 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     required EstadoEleccion estado,
   }) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = _obtenerUuid(partidaId, partidaUuid);
+    final uuid = await _obtenerUuid(partidaId, partidaUuid);
     final clave = _crearClave(uuid, nombreId);
 
     final estadoActual = _elecciones[clave];
@@ -158,7 +114,7 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     required EstadoEleccion estado,
   }) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = _obtenerUuid(partidaId, partidaUuid);
+    final uuid = await _obtenerUuid(partidaId, partidaUuid);
 
     await _guardarEnSupabase(
       usuarioId: usuarioId,
@@ -173,7 +129,7 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
   @override
   Future<void> eliminarEleccion(int partidaId, String nombreId) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = _obtenerUuid(partidaId, null);
+    final uuid = await _obtenerUuid(partidaId, null);
 
     await supabase
         .from('name_choices')
@@ -200,12 +156,19 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     }, onConflict: 'game_id,user_id,name_id');
   }
 
-  String _obtenerUuid(int partidaId, String? partidaUuid) {
-    if (partidaUuid != null && _idPorUuid.containsKey(partidaUuid)) {
+  Future<String> _obtenerUuid(int partidaId, String? partidaUuid) async {
+    if (partidaUuid != null) {
+      _uuidPorId[partidaId] = partidaUuid;
+      _idPorUuid[partidaUuid] = partidaId;
       return partidaUuid;
     }
 
-    final uuid = _uuidPorId[partidaId];
+    var uuid = _uuidPorId[partidaId];
+
+    if (uuid == null) {
+      await _actualizarMapaPartidas();
+      uuid = _uuidPorId[partidaId];
+    }
 
     if (uuid == null) {
       throw StateError('No se encuentra el UUID de la partida.');

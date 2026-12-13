@@ -1,4 +1,3 @@
-
 abstract class AlmacenamientoRepository {
   Future<String?> obtenerNombre();
 

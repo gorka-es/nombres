@@ -19,23 +19,26 @@ Future<void> main() async {
     publishableKey: SupabaseConfig.publishableKey,
   );
 
-  final dependencies = AppDependencies.local();
+  final dependencies = AppDependencies.supabase();
 
-  final nombre = await dependencies.almacenamiento.obtenerNombre();
-
+  // El catálogo de nombres continúa cargándose desde los CSV incluidos
+  // en la aplicación. Las partidas y elecciones se cargan desde Supabase.
   await dependencies.nombres.cargarNombres();
 
-  runApp(MiAplicacion(nombreGuardado: nombre, dependencies: dependencies));
+  runApp(MiAplicacion(dependencies: dependencies));
 }
 
 class MiAplicacion extends StatefulWidget {
-  final String? nombreGuardado;
   final AppDependencies dependencies;
+
+  // Se conserva por compatibilidad con el test existente.
+  // La aplicación ya no obtiene este valor del almacenamiento local.
+  final String? nombreGuardado;
 
   const MiAplicacion({
     super.key,
-    this.nombreGuardado,
     required this.dependencies,
+    this.nombreGuardado,
   });
 
   @override
@@ -61,7 +64,6 @@ class _MiAplicacionState extends State<MiAplicacion> {
   Future<void> _obtenerFuturePartidas(String usuarioId) {
     if (_usuarioIdPartidas != usuarioId || _partidasFuture == null) {
       _usuarioIdPartidas = usuarioId;
-
       _partidasFuture = _cargarDatosUsuario(usuarioId);
     }
 

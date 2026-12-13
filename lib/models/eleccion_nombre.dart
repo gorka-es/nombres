@@ -1,9 +1,4 @@
-
-enum EstadoEleccion {
-  meGusta,
-  favorito,
-  descartado,
-}
+enum EstadoEleccion { meGusta, favorito, descartado }
 
 class EleccionNombre {
   final int partidaId;
