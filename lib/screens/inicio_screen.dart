@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../models/partida.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
@@ -14,6 +15,7 @@ class InicioScreen extends StatefulWidget {
   final PartidasRepository partidasRepository;
   final NombresRepository nombresRepository;
   final EleccionesRepository eleccionesRepository;
+  final AuthRepository authRepository;
 
   const InicioScreen({
     super.key,
@@ -21,6 +23,7 @@ class InicioScreen extends StatefulWidget {
     required this.partidasRepository,
     required this.nombresRepository,
     required this.eleccionesRepository,
+    required this.authRepository,
   });
 
   @override
@@ -29,6 +32,7 @@ class InicioScreen extends StatefulWidget {
 
 class _InicioScreenState extends State<InicioScreen> {
   List<Partida> partidas = [];
+  bool _cerrandoSesion = false;
 
   @override
   void initState() {
@@ -44,6 +48,59 @@ class _InicioScreenState extends State<InicioScreen> {
     setState(() {
       partidas = lista;
     });
+  }
+
+  Future<void> _cerrarSesion() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppTheme.marfil,
+          title: const Text(
+            'Cerrar sesión',
+            style: TextStyle(
+              fontFamily: 'serif',
+              color: AppTheme.textoPrincipal,
+            ),
+          ),
+          content: const Text(
+            '¿Quieres cerrar tu sesión? '
+            'Tendrás que volver a iniciar sesión con Google para entrar.',
+            style: TextStyle(height: 1.5, color: AppTheme.textoPrincipal),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Cerrar sesión'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    setState(() {
+      _cerrandoSesion = true;
+    });
+
+    try {
+      await widget.authRepository.cerrarSesion();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _cerrandoSesion = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se ha podido cerrar la sesión.')),
+      );
+    }
   }
 
   Future<void> _nuevaPartida() async {
@@ -138,6 +195,20 @@ class _InicioScreenState extends State<InicioScreen> {
             letterSpacing: 0.5,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            onPressed: _cerrandoSesion ? null : _cerrarSesion,
+            icon: _cerrandoSesion
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.logout),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -198,7 +269,7 @@ class _InicioScreenState extends State<InicioScreen> {
                     child: ElevatedButton.icon(
                       onPressed: _nuevaPartida,
                       icon: const Icon(Icons.add),
-                      label: const Text('Crear nueva partida'),
+                      label: const Text('Nueva partida'),
                     ),
                   ),
 

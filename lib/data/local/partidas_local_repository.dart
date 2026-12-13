@@ -4,8 +4,8 @@ import '../../services/partidas_service.dart';
 
 class PartidasLocalRepository implements PartidasRepository {
   @override
-  Future<void> cargarPartidas() {
-    return PartidasService.cargarPartidas();
+  Future<void> cargarPartidas(String usuarioId) {
+    return PartidasService.cargarPartidas(usuarioId);
   }
 
   @override

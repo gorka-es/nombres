@@ -1,18 +1,15 @@
-
 abstract class AuthRepository {
   bool get estaAutenticado;
 
   String? get usuarioId;
 
-  Future<void> registrar({
-    required String email,
-    required String password,
-  });
+  Stream<void> get cambiosAutenticacion;
 
-  Future<void> iniciarSesion({
-    required String email,
-    required String password,
-  });
+  Future<void> iniciarSesionConGoogle();
+
+  Future<String?> obtenerNombrePerfil();
+
+  Future<void> guardarNombrePerfil(String nombre);
 
   Future<void> cerrarSesion();
 }

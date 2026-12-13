@@ -5,24 +5,61 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/partida.dart';
 
 class PartidasService {
-  static const String _clavePartidas = 'partidas_guardadas';
-  static const String _claveSiguienteId = 'siguiente_id_partida';
+  static const String _clavePartidasAntigua = 'partidas_guardadas';
+  static const String _claveSiguienteIdAntigua = 'siguiente_id_partida';
+  static const String _claveMigracion = 'partidas_migradas_a_cuenta';
+
+  static const String _prefijoPartidas = 'partidas_guardadas_';
+  static const String _prefijoSiguienteId = 'siguiente_id_partida_';
+  static const String _prefijoEliminaciones =
+      'partidas_eliminaciones_pendientes_';
 
   static final List<Partida> _partidas = [];
 
   static int _siguienteId = 1;
+  static String? _usuarioIdActual;
 
-  // Cargar las partidas guardadas.
-  // Las partidas antiguas reciben un UUID automáticamente.
-  // Si no tienen incluirUnisex, se considera false.
-  static Future<void> cargarPartidas() async {
+  static String _clavePartidasUsuario(String usuarioId) =>
+      '$_prefijoPartidas$usuarioId';
+
+  static String _claveSiguienteIdUsuario(String usuarioId) =>
+      '$_prefijoSiguienteId$usuarioId';
+
+  static String _claveEliminacionesUsuario(String usuarioId) =>
+      '$_prefijoEliminaciones$usuarioId';
+
+  static Future<void> cargarPartidas(String usuarioId) async {
     final preferencias = await SharedPreferences.getInstance();
 
-    final datos = preferencias.getString(_clavePartidas);
-
+    _usuarioIdActual = usuarioId;
     _partidas.clear();
 
-    bool necesitaMigracion = false;
+    // Migrar los datos antiguos a la primera cuenta que inicie sesión.
+    final migracionRealizada = preferencias.getBool(_claveMigracion) ?? false;
+
+    if (!migracionRealizada) {
+      final datosAntiguos = preferencias.getString(_clavePartidasAntigua);
+
+      if (datosAntiguos != null &&
+          !preferencias.containsKey(_clavePartidasUsuario(usuarioId))) {
+        await preferencias.setString(
+          _clavePartidasUsuario(usuarioId),
+          datosAntiguos,
+        );
+
+        final siguienteAntiguo =
+            preferencias.getInt(_claveSiguienteIdAntigua) ?? 1;
+
+        await preferencias.setInt(
+          _claveSiguienteIdUsuario(usuarioId),
+          siguienteAntiguo,
+        );
+      }
+
+      await preferencias.setBool(_claveMigracion, true);
+    }
+
+    final datos = preferencias.getString(_clavePartidasUsuario(usuarioId));
 
     if (datos != null) {
       final List<dynamic> lista = jsonDecode(datos);
@@ -34,10 +71,6 @@ class PartidasService {
             uuidGuardado is String && uuidGuardado.trim().isNotEmpty
             ? uuidGuardado
             : null;
-
-        if (uuid == null || !elemento.containsKey('incluirUnisex')) {
-          necesitaMigracion = true;
-        }
 
         _partidas.add(
           Partida(
@@ -51,7 +84,8 @@ class PartidasService {
       }
     }
 
-    final siguienteGuardado = preferencias.getInt(_claveSiguienteId) ?? 1;
+    final siguienteGuardado =
+        preferencias.getInt(_claveSiguienteIdUsuario(usuarioId)) ?? 1;
 
     final maxId = _partidas.isEmpty
         ? 0
@@ -61,12 +95,9 @@ class PartidasService {
 
     _siguienteId = siguienteGuardado > maxId ? siguienteGuardado : maxId + 1;
 
-    if (necesitaMigracion) {
-      await _guardarPartidas();
-    }
+    await _guardarPartidas();
   }
 
-  // Buscar el primer número de partida que esté libre.
   static int _obtenerSiguienteNumero() {
     final numerosUsados = <int>{};
 
@@ -95,11 +126,12 @@ class PartidasService {
     return List.unmodifiable(_partidas);
   }
 
-  // Crear una partida y guardar si incluye nombres Unisex.
   static Future<Partida> crearPartida(
     String genero, {
     bool incluirUnisex = false,
   }) async {
+    _comprobarUsuario();
+
     final numeroNombre = _obtenerSiguienteNumero();
 
     final partida = Partida(
@@ -118,12 +150,24 @@ class PartidasService {
   }
 
   static Future<void> eliminarPartida(int id) async {
-    _partidas.removeWhere((partida) => partida.id == id);
+    _comprobarUsuario();
+
+    final indice = _partidas.indexWhere((partida) => partida.id == id);
+
+    if (indice == -1) return;
+
+    final partida = _partidas[indice];
+
+    // Registrar la eliminación antes de borrar la partida local.
+    await registrarEliminacionPendiente(partida.uuid);
+
+    _partidas.removeAt(indice);
 
     await _guardarPartidas();
   }
 
   static Future<void> _guardarPartidas() async {
+    final usuarioId = _comprobarUsuario();
     final preferencias = await SharedPreferences.getInstance();
 
     final datos = _partidas.map((partida) {
@@ -136,8 +180,107 @@ class PartidasService {
       };
     }).toList();
 
-    await preferencias.setString(_clavePartidas, jsonEncode(datos));
+    await preferencias.setString(
+      _clavePartidasUsuario(usuarioId),
+      jsonEncode(datos),
+    );
 
-    await preferencias.setInt(_claveSiguienteId, _siguienteId);
+    await preferencias.setInt(
+      _claveSiguienteIdUsuario(usuarioId),
+      _siguienteId,
+    );
+  }
+
+  static String _comprobarUsuario() {
+    final usuarioId = _usuarioIdActual;
+
+    if (usuarioId == null) {
+      throw StateError(
+        'Debes cargar las partidas de una cuenta antes de utilizarlas.',
+      );
+    }
+
+    return usuarioId;
+  }
+
+  // Identificadores de partidas eliminadas pendientes de sincronización.
+  static Future<List<String>> obtenerEliminacionesPendientes() async {
+    final usuarioId = _comprobarUsuario();
+    final preferencias = await SharedPreferences.getInstance();
+
+    return preferencias.getStringList(_claveEliminacionesUsuario(usuarioId)) ??
+        [];
+  }
+
+  static Future<void> registrarEliminacionPendiente(String uuid) async {
+    final usuarioId = _comprobarUsuario();
+    final preferencias = await SharedPreferences.getInstance();
+
+    final pendientes = await obtenerEliminacionesPendientes();
+
+    if (!pendientes.contains(uuid)) {
+      pendientes.add(uuid);
+    }
+
+    await preferencias.setStringList(
+      _claveEliminacionesUsuario(usuarioId),
+      pendientes,
+    );
+  }
+
+  static Future<void> quitarEliminacionPendiente(String uuid) async {
+    final usuarioId = _comprobarUsuario();
+    final preferencias = await SharedPreferences.getInstance();
+
+    final pendientes = await obtenerEliminacionesPendientes();
+    pendientes.remove(uuid);
+
+    await preferencias.setStringList(
+      _claveEliminacionesUsuario(usuarioId),
+      pendientes,
+    );
+  }
+
+  static Future<void> incorporarPartidasRemotas(
+    List<Partida> partidasRemotas,
+  ) async {
+    _comprobarUsuario();
+
+    for (final remota in partidasRemotas) {
+      final indice = _partidas.indexWhere((local) => local.uuid == remota.uuid);
+
+      if (indice == -1) {
+        final nueva = Partida(
+          id: _siguienteId,
+          uuid: remota.uuid,
+          nombre: remota.nombre,
+          genero: remota.genero,
+          incluirUnisex: remota.incluirUnisex,
+        );
+
+        _partidas.add(nueva);
+        _siguienteId++;
+      } else {
+        final local = _partidas[indice];
+
+        _partidas[indice] = Partida(
+          id: local.id,
+          uuid: local.uuid,
+          nombre: remota.nombre,
+          genero: remota.genero,
+          incluirUnisex: remota.incluirUnisex,
+        );
+      }
+    }
+
+    await _guardarPartidas();
+  }
+
+  static Future<void> eliminarPartidasSincronizadas(List<String> uuids) async {
+    _comprobarUsuario();
+
+    _partidas.removeWhere((partida) => uuids.contains(partida.uuid));
+
+    await _guardarPartidas();
   }
 }

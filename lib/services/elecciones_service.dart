@@ -5,19 +5,45 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/eleccion_nombre.dart';
 
 class EleccionesService {
-  static const String _claveElecciones = 'elecciones_nombres';
+  static const String _claveEleccionesAntigua = 'elecciones_nombres';
+  static const String _claveMigracion = 'elecciones_migradas_a_cuenta';
+  static const String _prefijoElecciones = 'elecciones_nombres_';
 
   static final Map<String, EleccionNombre> _elecciones = {};
+
+  static String? _usuarioIdActual;
+
+  static String _claveEleccionesUsuario(String usuarioId) =>
+      '$_prefijoElecciones$usuarioId';
 
   static String _crearClave(int partidaId, String nombreId) {
     return '${partidaId}_$nombreId';
   }
 
-  static Future<void> cargarElecciones() async {
+  static Future<void> cargarElecciones(String usuarioId) async {
     final preferencias = await SharedPreferences.getInstance();
-    final datos = preferencias.getString(_claveElecciones);
 
+    _usuarioIdActual = usuarioId;
     _elecciones.clear();
+
+    // Migrar las elecciones antiguas a la primera cuenta.
+    final migracionRealizada = preferencias.getBool(_claveMigracion) ?? false;
+
+    if (!migracionRealizada) {
+      final datosAntiguos = preferencias.getString(_claveEleccionesAntigua);
+
+      if (datosAntiguos != null &&
+          !preferencias.containsKey(_claveEleccionesUsuario(usuarioId))) {
+        await preferencias.setString(
+          _claveEleccionesUsuario(usuarioId),
+          datosAntiguos,
+        );
+      }
+
+      await preferencias.setBool(_claveMigracion, true);
+    }
+
+    final datos = preferencias.getString(_claveEleccionesUsuario(usuarioId));
 
     if (datos == null) return;
 
@@ -34,7 +60,14 @@ class EleccionesService {
     }
   }
 
+  static List<EleccionNombre> obtenerTodas() {
+    _comprobarUsuario();
+    return List.unmodifiable(_elecciones.values);
+  }
+
   static EstadoEleccion? obtenerEstado(int partidaId, String nombreId) {
+    _comprobarUsuario();
+
     final clave = _crearClave(partidaId, nombreId);
     return _elecciones[clave]?.estado;
   }
@@ -45,6 +78,8 @@ class EleccionesService {
     required String nombreId,
     required EstadoEleccion estado,
   }) async {
+    _comprobarUsuario();
+
     final clave = _crearClave(partidaId, nombreId);
 
     final estadoActual = _elecciones[clave]?.estado;
@@ -66,21 +101,13 @@ class EleccionesService {
   }
 
   static Future<void> eliminarEleccion(int partidaId, String nombreId) async {
+    _comprobarUsuario();
+
     final clave = _crearClave(partidaId, nombreId);
 
     _elecciones.remove(clave);
 
     await _guardar();
-  }
-
-  static Future<void> _guardar() async {
-    final preferencias = await SharedPreferences.getInstance();
-
-    final datos = _elecciones.values
-        .map((eleccion) => eleccion.toJson())
-        .toList();
-
-    await preferencias.setString(_claveElecciones, jsonEncode(datos));
   }
 
   static Future<void> actualizarEleccion({
@@ -89,6 +116,8 @@ class EleccionesService {
     required String nombreId,
     required EstadoEleccion estado,
   }) async {
+    _comprobarUsuario();
+
     final clave = _crearClave(partidaId, nombreId);
 
     _elecciones[clave] = EleccionNombre(
@@ -99,5 +128,31 @@ class EleccionesService {
     );
 
     await _guardar();
+  }
+
+  static Future<void> _guardar() async {
+    final usuarioId = _comprobarUsuario();
+    final preferencias = await SharedPreferences.getInstance();
+
+    final datos = _elecciones.values
+        .map((eleccion) => eleccion.toJson())
+        .toList();
+
+    await preferencias.setString(
+      _claveEleccionesUsuario(usuarioId),
+      jsonEncode(datos),
+    );
+  }
+
+  static String _comprobarUsuario() {
+    final usuarioId = _usuarioIdActual;
+
+    if (usuarioId == null) {
+      throw StateError(
+        'Debes cargar las elecciones de una cuenta antes de utilizarlas.',
+      );
+    }
+
+    return usuarioId;
   }
 }

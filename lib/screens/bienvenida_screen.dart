@@ -6,12 +6,14 @@ import '../repositories/partidas_repository.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
 import '../theme/app_theme.dart';
+import '../repositories/auth_repository.dart';
 
 class BienvenidaScreen extends StatefulWidget {
   final AlmacenamientoRepository almacenamiento;
   final PartidasRepository partidasRepository;
   final NombresRepository nombresRepository;
   final EleccionesRepository eleccionesRepository;
+  final AuthRepository authRepository;
 
   const BienvenidaScreen({
     super.key,
@@ -19,6 +21,7 @@ class BienvenidaScreen extends StatefulWidget {
     required this.partidasRepository,
     required this.nombresRepository,
     required this.eleccionesRepository,
+    required this.authRepository,
   });
 
   @override
@@ -51,6 +54,7 @@ class _BienvenidaScreenState extends State<BienvenidaScreen> {
           partidasRepository: widget.partidasRepository,
           nombresRepository: widget.nombresRepository,
           eleccionesRepository: widget.eleccionesRepository,
+          authRepository: widget.authRepository,
         ),
       ),
     );

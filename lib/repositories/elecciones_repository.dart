@@ -1,7 +1,7 @@
 import '../models/eleccion_nombre.dart';
 
 abstract class EleccionesRepository {
-  Future<void> cargarElecciones();
+  Future<void> cargarElecciones(String usuarioId);
 
   Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId);
 
