@@ -77,14 +77,21 @@ class PartidasSupabaseRepository implements PartidasRepository {
   Future<Partida> crearPartida(
     String genero, {
     bool incluirUnisex = false,
+    String? nombre,
   }) async {
     final usuarioId = _comprobarUsuario();
 
     final numeroNombre = _obtenerSiguienteNumero();
+    final nombrePersonalizado = nombre?.trim();
+
+    final nombreFinal =
+        nombrePersonalizado == null || nombrePersonalizado.isEmpty
+        ? 'Nombre $numeroNombre'
+        : nombrePersonalizado;
 
     final partida = Partida(
       id: _siguienteId,
-      nombre: 'Nombre $numeroNombre',
+      nombre: nombreFinal,
       genero: genero,
       incluirUnisex: incluirUnisex,
     );

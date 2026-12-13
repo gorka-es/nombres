@@ -5,7 +5,11 @@ abstract class PartidasRepository {
 
   Future<List<Partida>> obtenerPartidas();
 
-  Future<Partida> crearPartida(String genero, {bool incluirUnisex = false});
+  Future<Partida> crearPartida(
+    String genero, {
+    bool incluirUnisex = false,
+    String? nombre,
+  });
 
   Future<void> eliminarPartida(Partida partida);
 }

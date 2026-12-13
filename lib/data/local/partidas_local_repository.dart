@@ -14,8 +14,16 @@ class PartidasLocalRepository implements PartidasRepository {
   }
 
   @override
-  Future<Partida> crearPartida(String genero, {bool incluirUnisex = false}) {
-    return PartidasService.crearPartida(genero, incluirUnisex: incluirUnisex);
+  Future<Partida> crearPartida(
+    String genero, {
+    bool incluirUnisex = false,
+    String? nombre,
+  }) {
+    return PartidasService.crearPartida(
+      genero,
+      incluirUnisex: incluirUnisex,
+      nombre: nombre,
+    );
   }
 
   @override
