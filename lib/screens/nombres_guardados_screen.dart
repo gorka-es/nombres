@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import 'comparacion_coincidencias_screen.dart';
 import '../widgets/tarjeta_nombre.dart';
 import '../widgets/tarjeta_nombre_reverso.dart';
+import '../widgets/tarjeta_deslizable.dart';
 
 class NombresGuardadosScreen extends StatefulWidget {
   final Partida partida;
@@ -30,8 +31,6 @@ class NombresGuardadosScreen extends StatefulWidget {
 }
 
 class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
-  final PageController _pageController = PageController(initialPage: 10000);
-
   static const int _paginaInicial = 10000;
 
   StreamSubscription<void>? _suscripcionElecciones;
@@ -49,8 +48,6 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
 
   int _seccionSeleccionada = 0;
   int _paginaActual = _paginaInicial;
-
-  Offset? _inicioPuntero;
 
   List<Nombre> get _nombresActuales =>
       _seccionSeleccionada == 0 ? _misFavoritos : _coincidencias;
@@ -92,7 +89,6 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
   @override
   void dispose() {
     unawaited(_suscripcionElecciones?.cancel());
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -193,12 +189,6 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
               (_paginaActual % _nombresActuales.length);
 
           _paginaActual = paginaObjetivo;
-
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _pageController.hasClients) {
-              _pageController.jumpToPage(paginaObjetivo);
-            }
-          });
         }
       }
     } catch (e) {
@@ -237,37 +227,16 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
       _seccionSeleccionada = indice;
       _paginaActual = _paginaInicial;
     });
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pageController.hasClients) {
-        _pageController.jumpToPage(_paginaInicial);
-      }
-    });
   }
 
-  Future<void> _alternarEstado() async {
-    final nombre = _nombreActual;
-    if (nombre == null || _procesandoAccion) return;
-
-    final eleccion = _eleccionesPorNombre[nombre.id];
-    final estadoActual = eleccion?.miEstado;
-
-    final nuevoEstado = switch (estadoActual) {
-      EstadoEleccion.meGusta => EstadoEleccion.favorito,
-      EstadoEleccion.favorito => EstadoEleccion.meGusta,
-      EstadoEleccion.descartado => EstadoEleccion.meGusta,
-      null => EstadoEleccion.meGusta,
-    };
-
-    await _guardarEstado(nombre, nuevoEstado);
-  }
-
-  Future<void> _guardarEstado(Nombre nombre, EstadoEleccion estado) async {
-    if (_procesandoAccion) return;
+  Future<bool> _guardarEstado(Nombre nombre, EstadoEleccion estado) async {
+    if (_procesandoAccion) return false;
 
     setState(() {
       _procesandoAccion = true;
     });
+
+    var correcto = false;
 
     try {
       await widget.eleccionesRepository.actualizarEleccion(
@@ -277,35 +246,39 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         estado: estado,
       );
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
-      await _cargarNombresGuardados(conservarNombreId: nombre.id);
+      await _cargarNombresGuardados(
+        conservarNombreId: nombre.id,
+        mostrarCarga: false,
+      );
+
+      correcto = true;
     } catch (e) {
-      if (!mounted) return;
-      _mostrarError('No se ha podido actualizar tu elección.');
+      if (mounted) {
+        _mostrarError('No se ha podido actualizar tu elección.');
+      }
     } finally {
       if (mounted) {
         setState(() {
           _procesandoAccion = false;
         });
+
         _procesarRecargaPendiente();
       }
     }
+
+    return correcto;
   }
 
-  Future<void> _eliminarEleccionActual() async {
-    final nombre = _nombreActual;
-    if (nombre == null || _procesandoAccion) return;
-
-    final eleccion = _eleccionesPorNombre[nombre.id];
-
-    // Si la coincidencia la han creado otros participantes,
-    // no hay ninguna elección propia que eliminar.
-    if (eleccion?.miEstado == null) return;
+  Future<bool> _eliminarEleccion(Nombre nombre) async {
+    if (_procesandoAccion) return false;
 
     setState(() {
       _procesandoAccion = true;
     });
+
+    var correcto = false;
 
     try {
       await widget.eleccionesRepository.eliminarEleccion(
@@ -313,20 +286,29 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         nombre.id,
       );
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
-      await _cargarNombresGuardados();
+      await _cargarNombresGuardados(
+        conservarNombreId: nombre.id,
+        mostrarCarga: false,
+      );
+
+      correcto = true;
     } catch (e) {
-      if (!mounted) return;
-      _mostrarError('No se ha podido eliminar tu elección.');
+      if (mounted) {
+        _mostrarError('No se ha podido eliminar tu elección.');
+      }
     } finally {
       if (mounted) {
         setState(() {
           _procesandoAccion = false;
         });
+
         _procesarRecargaPendiente();
       }
     }
+
+    return correcto;
   }
 
   void _abrirComparacionCoincidencias() {
@@ -346,28 +328,54 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         .showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
-  void _procesarDeslizamientoVertical(double desplazamiento) {
-    if (desplazamiento < -70) {
-      _alternarEstado();
-    } else if (desplazamiento > 70) {
-      _eliminarEleccionActual();
-    }
-  }
+  Future<bool> _procesarDeslizamiento(DireccionTarjeta direccion) async {
+    final nombre = _nombreActual;
 
-  void _procesarDeslizamientoHorizontal(double desplazamiento) {
-    if (_nombresActuales.length < 2 || !_pageController.hasClients) {
-      return;
+    if (nombre == null || _procesandoAccion) {
+      return false;
     }
 
-    final siguientePagina = desplazamiento < 0
-        ? _paginaActual + 1
-        : _paginaActual - 1;
+    // Deslizamientos horizontales: navegar entre nombres.
+    if (direccion == DireccionTarjeta.izquierda ||
+        direccion == DireccionTarjeta.derecha) {
+      if (_nombresActuales.length < 2) {
+        return false;
+      }
 
-    _pageController.animateToPage(
-      siguientePagina,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
+      setState(() {
+        _paginaActual += direccion == DireccionTarjeta.izquierda ? -1 : 1;
+      });
+
+      return true;
+    }
+
+    // Deslizamiento hacia arriba: cambiar la elección.
+    if (direccion == DireccionTarjeta.arriba) {
+      final eleccion = _eleccionesPorNombre[nombre.id];
+      final estadoActual = eleccion?.miEstado;
+
+      final nuevoEstado = switch (estadoActual) {
+        EstadoEleccion.meGusta => EstadoEleccion.favorito,
+        EstadoEleccion.favorito => EstadoEleccion.meGusta,
+        EstadoEleccion.descartado => EstadoEleccion.meGusta,
+        null => EstadoEleccion.meGusta,
+      };
+
+      return _guardarEstado(nombre, nuevoEstado);
+    }
+
+    // Deslizamiento hacia abajo: eliminar la elección propia.
+    if (direccion == DireccionTarjeta.abajo) {
+      final eleccion = _eleccionesPorNombre[nombre.id];
+
+      if (eleccion?.miEstado == null) {
+        return false;
+      }
+
+      return _eliminarEleccion(nombre);
+    }
+
+    return false;
   }
 
   Widget _construirSelectorSecciones() {
@@ -478,9 +486,9 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
   }
 
   Widget _construirCarrusel() {
-    final nombres = _nombresActuales;
+    final nombre = _nombreActual;
 
-    if (nombres.isEmpty) {
+    if (nombre == null) {
       return _construirContenidoVacio();
     }
 
@@ -491,44 +499,17 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         children: [
           const TarjetaNombreReverso(),
 
-          Listener(
-            onPointerDown: (evento) {
-              _inicioPuntero = evento.position;
+          TarjetaDeslizable(
+            key: ValueKey(nombre.id),
+            itemId: nombre.id,
+            direccionesPermitidas: const {
+              DireccionTarjeta.izquierda,
+              DireccionTarjeta.derecha,
+              DireccionTarjeta.arriba,
+              DireccionTarjeta.abajo,
             },
-            onPointerUp: (evento) {
-              final inicio = _inicioPuntero;
-              _inicioPuntero = null;
-
-              if (inicio == null) return;
-
-              final desplazamiento = evento.position - inicio;
-
-              if (desplazamiento.dx.abs() > 70 &&
-                  desplazamiento.dx.abs() > desplazamiento.dy.abs() * 1.2) {
-                _procesarDeslizamientoHorizontal(desplazamiento.dx);
-              } else if (desplazamiento.dy.abs() > 70 &&
-                  desplazamiento.dy.abs() > desplazamiento.dx.abs() * 1.2) {
-                _procesarDeslizamientoVertical(desplazamiento.dy);
-              }
-            },
-            child: PageView.builder(
-              controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: null,
-              onPageChanged: (pagina) {
-                setState(() {
-                  _paginaActual = pagina;
-                });
-              },
-              itemBuilder: (context, index) {
-                final indice = index % nombres.length;
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: _construirTarjeta(nombres[indice]),
-                );
-              },
-            ),
+            onSwipe: _procesarDeslizamiento,
+            child: _construirTarjeta(nombre),
           ),
         ],
       ),
@@ -541,7 +522,7 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
       child: Column(
         children: [
           Text(
-            'Desliza para navegar entre nombres',
+            'Desliza horizontalmente para cambiar de nombre',
             style: TextStyle(
               fontSize: 12,
               color: AppTheme.textoPrincipal.withValues(alpha: 0.65),
