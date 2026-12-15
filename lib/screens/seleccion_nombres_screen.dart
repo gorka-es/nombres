@@ -1,473 +1,545 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 
-enum DireccionTarjeta { izquierda, derecha, arriba, abajo }
+import '../models/nombre.dart';
+import '../models/partida.dart';
+import '../models/eleccion_nombre.dart';
+import '../repositories/nombres_repository.dart';
+import '../repositories/elecciones_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/tarjeta_nombre.dart';
+import '../widgets/tarjeta_deslizable.dart';
+import 'nombres_guardados_screen.dart';
 
-typedef AccionDeslizamiento = Future<bool> Function(DireccionTarjeta direccion);
+enum _TipoAnimacion { meGusta, favorito }
 
-class TarjetaDeslizable extends StatefulWidget {
-  final Object itemId;
-  final Widget child;
-  final Set<DireccionTarjeta> direccionesPermitidas;
-  final AccionDeslizamiento onSwipe;
-  final ValueChanged<DireccionTarjeta>? onSwipeStart;
-  final double umbral;
-  final GlobalKey? tarjetaCaptureKey;
+class SeleccionNombresScreen extends StatefulWidget {
+  final Partida partida;
+  final NombresRepository nombresRepository;
+  final EleccionesRepository eleccionesRepository;
 
-  const TarjetaDeslizable({
+  const SeleccionNombresScreen({
     super.key,
-    required this.itemId,
-    required this.child,
-    required this.onSwipe,
-    required this.direccionesPermitidas,
-    this.onSwipeStart,
-    this.umbral = 70,
-    this.tarjetaCaptureKey,
+    required this.partida,
+    required this.nombresRepository,
+    required this.eleccionesRepository,
   });
 
   @override
-  State<TarjetaDeslizable> createState() => _TarjetaDeslizableState();
+  State<SeleccionNombresScreen> createState() => _SeleccionNombresScreenState();
 }
 
-class _TarjetaDeslizableState extends State<TarjetaDeslizable>
-    with TickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final AnimationController _fracturaController;
+class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
+    with SingleTickerProviderStateMixin {
+  List<Nombre> _baraja = [];
+  final List<Nombre> _repeticion = [];
+  final Map<String, EstadoEleccion?> _estados = {};
 
-  Animation<Offset>? _animacionDesplazamiento;
+  bool _cargando = true;
+  bool _segundaVuelta = false;
+  bool _terminado = false;
 
-  Offset _desplazamiento = Offset.zero;
+  final GlobalKey _tarjetaCapturaKey = GlobalKey();
 
-  ui.Image? _imagenTarjeta;
-  double _pixelRatio = 1;
-
-  bool _procesando = false;
-  bool _capturandoFractura = false;
+  late final AnimationController _animacionController;
+  _TipoAnimacion? _tipoAnimacion;
 
   @override
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
+    _animacionController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 900),
     );
 
-    _fracturaController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    );
-  }
+    _animacionController.addStatusListener((estado) {
+      if (estado == AnimationStatus.completed && mounted) {
+        setState(() {
+          _tipoAnimacion = null;
+        });
+      }
+    });
 
-  @override
-  void didUpdateWidget(covariant TarjetaDeslizable oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.itemId != widget.itemId) {
-      _controller.stop();
-      _controller.reset();
-
-      _fracturaController.stop();
-      _fracturaController.reset();
-
-      _imagenTarjeta?.dispose();
-      _imagenTarjeta = null;
-
-      _animacionDesplazamiento = null;
-      _desplazamiento = Offset.zero;
-      _capturandoFractura = false;
-      _procesando = false;
-    }
+    _cargarBaraja();
   }
 
   @override
   void dispose() {
-    _imagenTarjeta?.dispose();
-    _controller.dispose();
-    _fracturaController.dispose();
+    _animacionController.dispose();
     super.dispose();
   }
 
-  void _alArrastrar(DragUpdateDetails detalles) {
-    if (_procesando || _animacionDesplazamiento != null) return;
+  Future<void> _abrirNombresGuardados() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NombresGuardadosScreen(
+          partida: widget.partida,
+          nombresRepository: widget.nombresRepository,
+          eleccionesRepository: widget.eleccionesRepository,
+        ),
+      ),
+    );
 
-    setState(() {
-      _desplazamiento += detalles.delta;
-    });
+    if (!mounted) return;
+
+    final nombresBase = widget.partida.genero == 'Masculino'
+        ? await widget.nombresRepository.obtenerMasculinos()
+        : await widget.nombresRepository.obtenerFemeninos();
+
+    final nombresUnisex = widget.partida.incluirUnisex
+        ? await widget.nombresRepository.obtenerUnisex()
+        : <Nombre>[];
+
+    for (final nombre in [...nombresBase, ...nombresUnisex]) {
+      _estados[nombre.id] = await widget.eleccionesRepository.obtenerEstado(
+        widget.partida.id,
+        nombre.id,
+      );
+    }
+
+    if (mounted) setState(() {});
   }
 
-  Future<void> _alSoltar(DragEndDetails detalles) async {
-    if (_procesando) return;
-
-    final dx = _desplazamiento.dx;
-    final dy = _desplazamiento.dy;
-
-    final velocidad = detalles.velocity.pixelsPerSecond;
-
-    final horizontal =
-        dx.abs() > dy.abs() * 1.2 ||
-        (dx.abs() <= widget.umbral &&
-            velocidad.dx.abs() > velocidad.dy.abs() * 1.2);
-
-    final vertical =
-        dy.abs() > dx.abs() * 1.2 ||
-        (dy.abs() <= widget.umbral &&
-            velocidad.dy.abs() > velocidad.dx.abs() * 1.2);
-
-    if (!horizontal && !vertical) {
-      await _volverAlCentro();
-      return;
-    }
-
-    late final DireccionTarjeta direccion;
-    late final double distancia;
-    late final double velocidadEje;
-
-    if (horizontal) {
-      direccion = dx < 0 || (dx == 0 && velocidad.dx < 0)
-          ? DireccionTarjeta.izquierda
-          : DireccionTarjeta.derecha;
-
-      distancia = dx.abs();
-      velocidadEje = velocidad.dx.abs();
-    } else {
-      direccion = dy < 0 || (dy == 0 && velocidad.dy < 0)
-          ? DireccionTarjeta.arriba
-          : DireccionTarjeta.abajo;
-
-      distancia = dy.abs();
-      velocidadEje = velocidad.dy.abs();
-    }
-
-    if (!widget.direccionesPermitidas.contains(direccion) ||
-        (distancia < widget.umbral && velocidadEje < 700)) {
-      await _volverAlCentro();
-      return;
-    }
-
-    await _ejecutarDeslizamiento(direccion);
-  }
-
-  Future<bool> _capturarTarjeta() async {
-    final key = widget.tarjetaCaptureKey;
-
-    if (key == null) return false;
-
+  Future<void> _cargarBaraja() async {
     try {
-      await WidgetsBinding.instance.endOfFrame;
+      final nombresBase = widget.partida.genero == 'Masculino'
+          ? await widget.nombresRepository.obtenerMasculinos()
+          : await widget.nombresRepository.obtenerFemeninos();
 
-      final renderObject = key.currentContext?.findRenderObject();
+      final nombresUnisex = widget.partida.incluirUnisex
+          ? await widget.nombresRepository.obtenerUnisex()
+          : <Nombre>[];
 
-      if (renderObject is! RenderRepaintBoundary) {
-        return false;
+      final nombres = [...nombresBase, ...nombresUnisex];
+      final disponibles = <Nombre>[];
+
+      for (final nombre in nombres) {
+        final estado = await widget.eleccionesRepository.obtenerEstado(
+          widget.partida.id,
+          nombre.id,
+        );
+
+        _estados[nombre.id] = estado;
+
+        if (estado != EstadoEleccion.descartado) {
+          disponibles.add(nombre);
+        }
       }
 
-      _pixelRatio = MediaQuery.devicePixelRatioOf(context);
+      disponibles.shuffle(Random());
 
-      final imagen = await renderObject.toImage(pixelRatio: _pixelRatio);
-
-      if (!mounted) {
-        imagen.dispose();
-        return false;
-      }
-
-      _imagenTarjeta?.dispose();
+      if (!mounted) return;
 
       setState(() {
-        _imagenTarjeta = imagen;
-        _capturandoFractura = true;
+        _baraja = disponibles;
+        _terminado = _baraja.isEmpty;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _cargando = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se han podido cargar los nombres.')),
+      );
+    }
+  }
+
+  void _mostrarAnimacion(_TipoAnimacion tipo) {
+    if (!mounted) return;
+
+    setState(() {
+      _tipoAnimacion = tipo;
+    });
+
+    _animacionController.forward(from: 0);
+  }
+
+  void _alIniciarDeslizamiento(DireccionTarjeta direccion) {
+    if (direccion == DireccionTarjeta.derecha) {
+      _mostrarAnimacion(_TipoAnimacion.meGusta);
+    } else if (direccion == DireccionTarjeta.arriba) {
+      _mostrarAnimacion(_TipoAnimacion.favorito);
+    }
+  }
+
+  Future<bool> _alDeslizar(DireccionTarjeta direccion) async {
+    if (_baraja.isEmpty) return false;
+
+    final nombre = _baraja.first;
+
+    late final EstadoEleccion estado;
+
+    switch (direccion) {
+      case DireccionTarjeta.izquierda:
+        estado = EstadoEleccion.descartado;
+        break;
+      case DireccionTarjeta.derecha:
+        estado = EstadoEleccion.meGusta;
+        break;
+      case DireccionTarjeta.arriba:
+        estado = EstadoEleccion.favorito;
+        break;
+      case DireccionTarjeta.abajo:
+        return false;
+    }
+
+    try {
+      await widget.eleccionesRepository.guardarEleccion(
+        partidaId: widget.partida.id,
+        partidaUuid: widget.partida.uuid,
+        nombreId: nombre.id,
+        estado: estado,
+      );
+
+      if (!mounted) return false;
+
+      final estadoGuardado = await widget.eleccionesRepository.obtenerEstado(
+        widget.partida.id,
+        nombre.id,
+      );
+
+      if (!mounted) return false;
+
+      setState(() {
+        _estados[nombre.id] = estadoGuardado;
+        _baraja.removeAt(0);
+
+        if (!_segundaVuelta && estado != EstadoEleccion.descartado) {
+          _repeticion.add(nombre);
+        }
+
+        if (_baraja.isEmpty) {
+          if (!_segundaVuelta && _repeticion.isNotEmpty) {
+            _baraja = List<Nombre>.from(_repeticion);
+            _repeticion.clear();
+            _segundaVuelta = true;
+          } else {
+            _terminado = true;
+          }
+        }
       });
 
       return true;
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return false;
+
+      _tipoAnimacion = null;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se ha podido guardar tu elección.')),
+      );
+
       return false;
     }
   }
 
-  Future<void> _ejecutarDeslizamiento(DireccionTarjeta direccion) async {
-    _procesando = true;
-
-    final idInicial = widget.itemId;
-
-    widget.onSwipeStart?.call(direccion);
-
-    // Al descartar hacia la izquierda, rompemos visualmente la tarjeta.
-    if (direccion == DireccionTarjeta.izquierda) {
-      final capturada = await _capturarTarjeta();
-
-      if (mounted && capturada) {
-        await _fracturaController.forward(from: 0);
-      } else if (mounted) {
-        await _animarSalida(direccion);
-      }
-    } else {
-      await _animarSalida(direccion);
-    }
-
-    if (!mounted) return;
-
-    var aceptado = false;
-
-    try {
-      aceptado = await widget.onSwipe(direccion);
-    } catch (_) {
-      aceptado = false;
-    }
-
-    if (!mounted) return;
-
-    if (!aceptado || widget.itemId == idInicial) {
-      _limpiarFractura();
-      await _volverAlCentro();
-      return;
-    }
-
-    _limpiarFractura();
-
-    if (!mounted) return;
-
-    setState(() {
-      _desplazamiento = Offset.zero;
-      _animacionDesplazamiento = null;
-      _procesando = false;
-    });
-
-    _controller.reset();
-  }
-
-  Future<void> _animarSalida(DireccionTarjeta direccion) async {
-    if (!mounted) return;
-
-    final pantalla = MediaQuery.sizeOf(context);
-
-    final destino = switch (direccion) {
-      DireccionTarjeta.izquierda => Offset(
-        -pantalla.width * 1.3,
-        _desplazamiento.dy,
-      ),
-      DireccionTarjeta.derecha => Offset(
-        pantalla.width * 1.3,
-        _desplazamiento.dy,
-      ),
-      DireccionTarjeta.arriba => Offset(
-        _desplazamiento.dx,
-        -pantalla.height * 1.3,
-      ),
-      DireccionTarjeta.abajo => Offset(
-        _desplazamiento.dx,
-        pantalla.height * 1.3,
-      ),
-    };
-
-    await _animarHasta(destino);
-  }
-
-  void _limpiarFractura() {
-    _fracturaController.stop();
-    _fracturaController.reset();
-
-    _imagenTarjeta?.dispose();
-    _imagenTarjeta = null;
-
-    _capturandoFractura = false;
-  }
-
-  Future<void> _volverAlCentro() async {
-    if (!mounted) return;
-
-    _limpiarFractura();
-
-    await _animarHasta(Offset.zero);
-
-    if (!mounted) return;
-
-    setState(() {
-      _procesando = false;
-    });
-  }
-
-  Future<void> _animarHasta(Offset destino) async {
-    if (!mounted) return;
-
-    _controller.duration = const Duration(milliseconds: 350);
-
-    _animacionDesplazamiento = Tween<Offset>(
-      begin: _desplazamiento,
-      end: destino,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-
-    setState(() {});
-
-    await _controller.forward(from: 0);
-
-    if (!mounted) return;
-
-    setState(() {
-      _desplazamiento = destino;
-      _animacionDesplazamiento = null;
-    });
-  }
-
-  void _alCancelar() {
-    if (_procesando) return;
-    _volverAlCentro();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return SizedBox.expand(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanUpdate: _alArrastrar,
-        onPanEnd: _alSoltar,
-        onPanCancel: _alCancelar,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_controller, _fracturaController]),
-          builder: (context, child) {
-            final desplazamiento =
-                _animacionDesplazamiento?.value ?? _desplazamiento;
+    return Scaffold(
+      backgroundColor: AppTheme.marfil,
+      appBar: AppBar(
+        title: Text(
+          widget.partida.nombre,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        backgroundColor: AppTheme.marfil,
+        actions: [
+          IconButton(
+            tooltip: 'Nombres guardados',
+            onPressed: _abrirNombresGuardados,
+            icon: const Icon(
+              Icons.bookmarks_outlined,
+              color: AppTheme.verdeOliva,
+            ),
+          ),
+        ],
+      ),
+      body: _cargando
+          ? const Center(
+              child: CircularProgressIndicator(color: AppTheme.verdeOliva),
+            )
+          : _terminado
+          ? _construirPantallaFinal()
+          : _construirPantallaEleccion(),
+    );
+  }
 
-            final ancho = MediaQuery.sizeOf(context).width;
+  Widget _construirPantallaEleccion() {
+    final nombreActual = _baraja.first;
 
-            final rotacion = (desplazamiento.dx / ancho * 0.35).clamp(
-              -0.35,
-              0.35,
-            );
-
-            final mostrarFragmentos =
-                _imagenTarjeta != null && _capturandoFractura;
-
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: mostrarFragmentos ? 0 : 1,
-                  child: Transform.translate(
-                    offset: desplazamiento,
-                    child: Transform.rotate(angle: rotacion, child: child),
+    return SafeArea(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              const SizedBox(height: 12),
+              _construirCabecera(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
                   ),
-                ),
-                if (mostrarFragmentos)
-                  SizedBox(
-                    width: _imagenTarjeta!.width / _pixelRatio,
-                    height: _imagenTarjeta!.height / _pixelRatio,
-                    child: CustomPaint(
-                      painter: _TarjetaFragmentadaPainter(
-                        imagen: _imagenTarjeta!,
-                        progreso: _fracturaController.value,
-                        pixelRatio: _pixelRatio,
+                  child: Center(
+                    child: TarjetaDeslizable(
+                      key: ValueKey(nombreActual.id),
+                      itemId: nombreActual.id,
+                      direccionesPermitidas: const {
+                        DireccionTarjeta.izquierda,
+                        DireccionTarjeta.derecha,
+                        DireccionTarjeta.arriba,
+                      },
+                      onSwipeStart: _alIniciarDeslizamiento,
+                      onSwipe: _alDeslizar,
+                      tarjetaCaptureKey: _tarjetaCapturaKey,
+                      child: TarjetaNombre(
+                        nombre: nombreActual,
+                        genero: widget.partida.genero,
+                        estado: _estados[nombreActual.id],
+                        captureKey: _tarjetaCapturaKey,
                       ),
                     ),
                   ),
-              ],
-            );
-          },
-          child: widget.child,
-        ),
+                ),
+              ),
+              _construirIndicaciones(),
+              const SizedBox(height: 18),
+            ],
+          ),
+          if (_tipoAnimacion != null)
+            Positioned.fill(child: _construirAnimacion()),
+        ],
       ),
     );
   }
-}
 
-class _TarjetaFragmentadaPainter extends CustomPainter {
-  final ui.Image imagen;
-  final double progreso;
-  final double pixelRatio;
-
-  _TarjetaFragmentadaPainter({
-    required this.imagen,
-    required this.progreso,
-    required this.pixelRatio,
-  });
-
-  static const int _numeroFragmentos = 32;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centro = Offset(size.width / 2, size.height / 2);
-
-    final radio = math.sqrt(
-      size.width * size.width + size.height * size.height,
+  Widget _construirCabecera() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppTheme.verdeClaro,
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: Text(
+              _segundaVuelta ? 'SEGUNDA VUELTA' : 'PRIMERA VUELTA',
+              style: const TextStyle(
+                color: AppTheme.verdeOliva,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _segundaVuelta ? 'Repasando tus elecciones' : 'Desliza para elegir',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: 23,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textoPrincipal,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _segundaVuelta
+                ? 'Vuelve a valorar los nombres que te han gustado.'
+                : 'Cada nombre puede convertirse en el elegido.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: AppTheme.textoPrincipal.withValues(alpha: 0.75),
+            ),
+          ),
+        ],
+      ),
     );
-
-    final paso = (math.pi * 2) / _numeroFragmentos;
-
-    final pintura = Paint()
-      ..isAntiAlias = true
-      ..filterQuality = FilterQuality.high;
-
-    final progresoSuave = Curves.easeInCubic.transform(progreso);
-
-    for (var i = 0; i < _numeroFragmentos; i++) {
-      final angulo1 = i * paso;
-      final angulo2 = (i + 1) * paso;
-
-      final punto1 = Offset(
-        centro.dx + math.cos(angulo1) * radio,
-        centro.dy + math.sin(angulo1) * radio,
-      );
-
-      final punto2 = Offset(
-        centro.dx + math.cos(angulo2) * radio,
-        centro.dy + math.sin(angulo2) * radio,
-      );
-
-      final path = Path()
-        ..moveTo(centro.dx, centro.dy)
-        ..lineTo(punto1.dx, punto1.dy)
-        ..lineTo(punto2.dx, punto2.dy)
-        ..close();
-
-      final anguloMedio = angulo1 + paso / 2;
-
-      final distancia = 35 + (i % 5) * 13;
-      final desplazamiento = Offset(
-        math.cos(anguloMedio) * distancia * progresoSuave,
-        math.sin(anguloMedio) * distancia * progresoSuave,
-      );
-
-      final rotacion = (i.isEven ? 1 : -1) * 0.16 * progresoSuave;
-
-      final puntoGiro = Offset(
-        centro.dx + desplazamiento.dx,
-        centro.dy + desplazamiento.dy,
-      );
-
-      canvas.save();
-      canvas.translate(puntoGiro.dx, puntoGiro.dy);
-      canvas.rotate(rotacion);
-      canvas.translate(-centro.dx, -centro.dy);
-
-      canvas.clipPath(path);
-
-      canvas.drawImageRect(
-        imagen,
-        Rect.fromLTWH(0, 0, imagen.width.toDouble(), imagen.height.toDouble()),
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        pintura,
-      );
-
-      canvas.restore();
-    }
-
-    // Pequeño desvanecimiento al terminar la rotura.
-    if (progreso > 0.65) {
-      final opacidad = 1 - ((progreso - 0.65) / 0.35);
-
-      final pinturaDesvanecimiento = Paint()
-        ..color = Colors.white.withValues(
-          alpha: (1 - opacidad).clamp(0.0, 1.0),
-        );
-
-      canvas.drawRect(Offset.zero & size, pinturaDesvanecimiento);
-    }
   }
 
-  @override
-  bool shouldRepaint(covariant _TarjetaFragmentadaPainter oldDelegate) {
-    return oldDelegate.progreso != progreso || oldDelegate.imagen != imagen;
+  Widget _construirAnimacion() {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _animacionController,
+        builder: (context, child) {
+          final progreso = Curves.easeOutCubic.transform(
+            _animacionController.value,
+          );
+
+          if (_tipoAnimacion == _TipoAnimacion.meGusta) {
+            final entrada = Curves.easeOutBack.transform(progreso);
+
+            return Center(
+              child: Opacity(
+                opacity: progreso < 0.15
+                    ? progreso / 0.15
+                    : (1 - progreso).clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(180 * (1 - entrada), 0),
+                  child: Transform.scale(
+                    scale: 0.45 + (entrada * 0.65),
+                    child: const Icon(
+                      Icons.favorite_rounded,
+                      size: 112,
+                      color: Color(0xFFD65B61),
+                      shadows: [
+                        Shadow(
+                          color: Color(0x55D65B61),
+                          blurRadius: 28,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final entrada = Curves.bounceOut.transform(progreso);
+
+          return Center(
+            child: Opacity(
+              opacity: progreso < 0.12
+                  ? progreso / 0.12
+                  : (1 - progreso).clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, -260 * (1 - entrada)),
+                child: Transform.scale(
+                  scale: 0.55 + (entrada * 0.5),
+                  child: const Icon(
+                    Icons.star_rounded,
+                    size: 124,
+                    color: Color(0xFFD4A63F),
+                    shadows: [
+                      Shadow(
+                        color: Color(0x66D4A63F),
+                        blurRadius: 30,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _construirIndicaciones() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _construirIndicacion(
+            icono: Icons.close_rounded,
+            texto: 'Descartar',
+            color: const Color(0xFFAD706D),
+          ),
+          _construirIndicacion(
+            icono: Icons.favorite_rounded,
+            texto: 'Me gusta',
+            color: AppTheme.verdeOliva,
+          ),
+          _construirIndicacion(
+            icono: Icons.star_rounded,
+            texto: 'Favorito',
+            color: const Color(0xFFB18A4A),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _construirIndicacion({
+    required IconData icono,
+    required String texto,
+    required Color color,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.10),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icono, color: color, size: 21),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          texto,
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppTheme.textoPrincipal,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _construirPantallaFinal() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 100,
+              height: 100,
+              decoration: const BoxDecoration(
+                color: AppTheme.verdeClaro,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                color: AppTheme.verdeOliva,
+                size: 52,
+              ),
+            ),
+            const SizedBox(height: 28),
+            const Text(
+              '¡Has terminado!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Georgia',
+                fontSize: 27,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textoPrincipal,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Has terminado esta baraja. '
+              'Puedes volver a tus partidas cuando quieras.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: AppTheme.textoPrincipal.withValues(alpha: 0.75),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
