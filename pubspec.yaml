@@ -36,7 +36,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_slidable: ^5.2.0
   csv: ^8.0.2
-  flutter_card_swiper: ^7.2.0
   supabase_flutter: ^2.18.4
 
   material_ui: any

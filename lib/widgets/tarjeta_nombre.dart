@@ -8,12 +8,14 @@ class TarjetaNombre extends StatelessWidget {
   final Nombre nombre;
   final String genero;
   final EstadoEleccion? estado;
+  final GlobalKey? captureKey;
 
   const TarjetaNombre({
     super.key,
     required this.nombre,
     required this.genero,
     this.estado,
+    this.captureKey,
   });
 
   static const double ancho = 320;
@@ -32,115 +34,118 @@ class TarjetaNombre extends StatelessWidget {
         : const Color(0xFFF0E5DC);
 
     return Center(
-      child: SizedBox(
-        width: ancho,
-        height: alto,
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppTheme.blanco,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppTheme.verdeClaro, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.textoPrincipal.withValues(alpha: 0.08),
-                blurRadius: 22,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 26,
-                    vertical: 30,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 60 > 0
-                          ? constraints.maxHeight - 60
-                          : 0,
+      child: RepaintBoundary(
+        key: captureKey,
+        child: SizedBox(
+          width: ancho,
+          height: alto,
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppTheme.blanco,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: AppTheme.verdeClaro, width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.textoPrincipal.withValues(alpha: 0.08),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 30,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: colorFondo,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.spa_outlined,
-                            color: colorAcento,
-                            size: 29,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        Text(
-                          nombre.nombre,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: 46,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textoPrincipal,
-                            height: 1.15,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          width: 48,
-                          height: 1.5,
-                          color: AppTheme.verdeSalvia,
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Espacio reservado para el estado.
-                        SizedBox(
-                          height: 38,
-                          child: _construirEstadoActual(estado),
-                        ),
-
-                        _construirEtiqueta('ORIGEN Y REFERENCIAS'),
-                        const SizedBox(height: 8),
-                        Text(
-                          nombre.referencias.isEmpty
-                              ? 'Sin referencias disponibles'
-                              : nombre.referencias,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: 16,
-                            fontStyle: FontStyle.italic,
-                            height: 1.6,
-                            color: AppTheme.textoPrincipal.withValues(
-                              alpha: 0.85,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 60 > 0
+                            ? constraints.maxHeight - 60
+                            : 0,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: colorFondo,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.spa_outlined,
+                              color: colorAcento,
+                              size: 29,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 22),
-                        _construirEtiqueta('SIGNIFICADO'),
-                        const SizedBox(height: 8),
-                        Text(
-                          nombre.significado.isEmpty
-                              ? 'Significado no disponible'
-                              : nombre.significado,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.6,
-                            color: AppTheme.textoPrincipal,
+                          const SizedBox(height: 28),
+                          Text(
+                            nombre.nombre,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: 46,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textoPrincipal,
+                              height: 1.15,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 20),
+                          Container(
+                            width: 48,
+                            height: 1.5,
+                            color: AppTheme.verdeSalvia,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Espacio reservado para el estado.
+                          SizedBox(
+                            height: 38,
+                            child: _construirEstadoActual(estado),
+                          ),
+
+                          _construirEtiqueta('ORIGEN Y REFERENCIAS'),
+                          const SizedBox(height: 8),
+                          Text(
+                            nombre.referencias.isEmpty
+                                ? 'Sin referencias disponibles'
+                                : nombre.referencias,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: 16,
+                              fontStyle: FontStyle.italic,
+                              height: 1.6,
+                              color: AppTheme.textoPrincipal.withValues(
+                                alpha: 0.85,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          _construirEtiqueta('SIGNIFICADO'),
+                          const SizedBox(height: 8),
+                          Text(
+                            nombre.significado.isEmpty
+                                ? 'Significado no disponible'
+                                : nombre.significado,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: AppTheme.textoPrincipal,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
