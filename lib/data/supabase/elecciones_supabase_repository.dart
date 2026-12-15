@@ -71,7 +71,20 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
   Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId) async {
     _comprobarUsuario();
 
-    final uuid = _uuidPorId[partidaId];
+    var uuid = _uuidPorId[partidaId];
+
+    // Si la partida se ha creado durante esta sesión,
+    // puede que todavía no esté registrada en este repositorio.
+    if (uuid == null) {
+      final partidas = await partidasRepository.obtenerPartidas();
+
+      for (final partida in partidas) {
+        _uuidPorId[partida.id] = partida.uuid;
+        _idPorUuid[partida.uuid] = partida.id;
+      }
+
+      uuid = _uuidPorId[partidaId];
+    }
 
     if (uuid == null) {
       throw StateError('No se encuentra el UUID de la partida.');
@@ -286,7 +299,9 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
   }
 
   String _obtenerUuid(int partidaId, String? partidaUuid) {
-    if (partidaUuid != null && _idPorUuid.containsKey(partidaUuid)) {
+    if (partidaUuid != null) {
+      _uuidPorId[partidaId] = partidaUuid;
+      _idPorUuid[partidaUuid] = partidaId;
       return partidaUuid;
     }
 

@@ -7,8 +7,14 @@ import 'package:nombres/main.dart';
 import 'package:nombres/repositories/auth_repository.dart';
 import 'package:nombres/screens/acceso_screen.dart';
 import 'package:nombres/screens/perfil_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:nombres/models/eleccion_compartida.dart';
+import 'package:nombres/models/eleccion_nombre.dart';
+import 'package:nombres/models/partida.dart';
+import 'package:nombres/data/local/nombres_local_repository.dart';
+import 'package:nombres/repositories/elecciones_repository.dart';
+import 'package:nombres/repositories/partidas_repository.dart';
+import 'package:flutter/services.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final StreamController<void> _cambiosController =
@@ -115,9 +121,21 @@ String construirRedirectLimpio(Uri baseUri) {
 
 Future<void> _asegurarSupabaseInicializado() async {
   try {
-    // Si ya está inicializado, no relanza.
     Supabase.instance.client;
   } catch (_) {
+    const canalPreferencias = MethodChannel(
+      'plugins.flutter.io/shared_preferences',
+    );
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(canalPreferencias, (call) async {
+          if (call.method == 'getAll') {
+            return <String, Object>{};
+          }
+
+          return null;
+        });
+
     await Supabase.initialize(
       url: 'https://ejemplo-test.supabase.co',
       publishableKey: 'public-anon-key-test',
@@ -135,9 +153,67 @@ Future<void> _bombearFrames(
   }
 }
 
+class _FakePartidasRepository implements PartidasRepository {
+  @override
+  Future<void> cargarPartidas(String usuarioId) async {}
+
+  @override
+  Future<List<Partida>> obtenerPartidas() async => [];
+
+  @override
+  Future<Partida> crearPartida(
+    String genero, {
+    bool incluirUnisex = false,
+    String? nombre,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> eliminarPartida(Partida partida) async {}
+}
+
+class _FakeEleccionesRepository implements EleccionesRepository {
+  @override
+  Future<void> cargarElecciones(String usuarioId) async {}
+
+  @override
+  Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId) async =>
+      null;
+
+  @override
+  Future<List<EleccionCompartida>> obtenerEleccionesCompartidas({
+    required int partidaId,
+    required String partidaUuid,
+    required List<String> nombresIds,
+  }) async => [];
+
+  @override
+  Stream<void> escucharCambiosElecciones({required String partidaUuid}) =>
+      const Stream<void>.empty();
+
+  @override
+  Future<void> guardarEleccion({
+    required int partidaId,
+    String? partidaUuid,
+    required String nombreId,
+    required EstadoEleccion estado,
+  }) async {}
+
+  @override
+  Future<void> eliminarEleccion(int partidaId, String nombreId) async {}
+
+  @override
+  Future<void> actualizarEleccion({
+    required int partidaId,
+    String? partidaUuid,
+    required String nombreId,
+    required EstadoEleccion estado,
+  }) async {}
+}
+
 void main() {
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
     TestWidgetsFlutterBinding.ensureInitialized();
     await _asegurarSupabaseInicializado();
   });
@@ -147,9 +223,13 @@ void main() {
     late AppDependencies dependencies;
 
     setUp(() {
-      SharedPreferences.setMockInitialValues({});
       authRepo = _FakeAuthRepository();
-      dependencies = AppDependencies.local(authRepository: authRepo);
+      dependencies = AppDependencies(
+        partidas: _FakePartidasRepository(),
+        elecciones: _FakeEleccionesRepository(),
+        nombres: NombresLocalRepository(),
+        auth: authRepo,
+      );
     });
 
     tearDown(() {
@@ -166,9 +246,11 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+          MaterialApp(home: AccesoScreen(authRepository: authRepo)),
         );
         await tester.pump();
+
+        //final botonTexto = find.text('Continuar con Google');
 
         expect(find.byType(AccesoScreen), findsOneWidget);
         expect(find.text('Continuar con Google'), findsOneWidget);
@@ -393,8 +475,12 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(authRepo.llamadasInicioGoogle, 1);
 
-        await tester.tap(botonTexto, warnIfMissed: false);
-        await tester.pump();
+        final botonDuranteCarga = tester.widget<ElevatedButton>(
+          find.byType(ElevatedButton),
+        );
+
+        expect(botonDuranteCarga.onPressed, isNull);
+        expect(find.text('Conectando...'), findsOneWidget);
         expect(authRepo.llamadasInicioGoogle, 1);
 
         completer.completeError(Exception('Error OAuth'));

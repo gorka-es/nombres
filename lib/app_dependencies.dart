@@ -1,8 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'data/local/elecciones_local_repository.dart';
 import 'data/local/nombres_local_repository.dart';
-import 'data/local/partidas_local_repository.dart';
 import 'data/supabase/auth_supabase_repository.dart';
 import 'data/supabase/elecciones_supabase_repository.dart';
 import 'data/supabase/partidas_supabase_repository.dart';
@@ -38,17 +36,6 @@ class AppDependencies {
       ),
       nombres: NombresLocalRepository(),
       auth: authRepository ?? AuthSupabaseRepository(supabase),
-    );
-  }
-
-  /// Configuración local para tests.
-  /// No necesita inicializar Supabase.
-  factory AppDependencies.local({required AuthRepository authRepository}) {
-    return AppDependencies(
-      partidas: PartidasLocalRepository(),
-      elecciones: EleccionesLocalRepository(),
-      nombres: NombresLocalRepository(),
-      auth: authRepository,
     );
   }
 }
