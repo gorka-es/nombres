@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/eleccion_nombre.dart';
+import '../../models/eleccion_compartida.dart';
 import '../../repositories/elecciones_repository.dart';
 import '../../repositories/partidas_repository.dart';
 
@@ -35,7 +38,12 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     _uuidPorId.clear();
     _idPorUuid.clear();
 
-    await _actualizarMapaPartidas();
+    final partidas = await partidasRepository.obtenerPartidas();
+
+    for (final partida in partidas) {
+      _uuidPorId[partida.id] = partida.uuid;
+      _idPorUuid[partida.uuid] = partida.id;
+    }
 
     final respuesta = await supabase
         .from('name_choices')
@@ -59,22 +67,144 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     }
   }
 
-  Future<void> _actualizarMapaPartidas() async {
-    final partidas = await partidasRepository.obtenerPartidas();
-
-    for (final partida in partidas) {
-      _uuidPorId[partida.id] = partida.uuid;
-      _idPorUuid[partida.uuid] = partida.id;
-    }
-  }
-
   @override
   Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId) async {
     _comprobarUsuario();
 
-    final uuid = await _obtenerUuid(partidaId, null);
+    final uuid = _uuidPorId[partidaId];
+
+    if (uuid == null) {
+      throw StateError('No se encuentra el UUID de la partida.');
+    }
 
     return _elecciones[_crearClave(uuid, nombreId)];
+  }
+
+  @override
+  Future<List<EleccionCompartida>> obtenerEleccionesCompartidas({
+    required int partidaId,
+    required String partidaUuid,
+    required List<String> nombresIds,
+  }) async {
+    final usuarioId = _comprobarUsuario();
+
+    final respuestaParticipantes = await supabase.rpc(
+      'obtener_participantes_partida',
+      params: {'p_game_id': partidaUuid},
+    );
+
+    if (respuestaParticipantes is! List || respuestaParticipantes.isEmpty) {
+      throw StateError(
+        'No se han podido recuperar los participantes de la partida.',
+      );
+    }
+
+    final participantes = respuestaParticipantes.map((fila) {
+      final datos = Map<String, dynamic>.from(fila as Map);
+
+      final id = datos['user_id'] as String;
+      final nombre = (datos['display_name'] as String?)?.trim();
+
+      return EleccionParticipante(
+        usuarioId: id,
+        nombreParticipante: nombre == null || nombre.isEmpty
+            ? (id == usuarioId ? 'Tú' : 'Participante')
+            : nombre,
+        estado: null,
+        esMia: id == usuarioId,
+      );
+    }).toList();
+
+    final respuestaElecciones = await supabase
+        .from('name_choices')
+        .select('user_id, name_id, state')
+        .eq('game_id', partidaUuid);
+
+    final estadosPorNombre = <String, Map<String, EstadoEleccion>>{};
+
+    for (final fila in respuestaElecciones) {
+      final userId = fila['user_id'] as String;
+      final nombreId = fila['name_id'] as String;
+      final estadoTexto = fila['state'] as String;
+
+      final estado = EstadoEleccion.values.firstWhere(
+        (elemento) => elemento.name == estadoTexto,
+      );
+
+      estadosPorNombre.putIfAbsent(nombreId, () => {});
+      estadosPorNombre[nombreId]![userId] = estado;
+    }
+
+    final resultado = <EleccionCompartida>[];
+
+    for (final nombreId in nombresIds) {
+      final estadosNombre = estadosPorNombre[nombreId] ?? {};
+
+      final estadosParticipantes = participantes.map((participante) {
+        return EleccionParticipante(
+          usuarioId: participante.usuarioId,
+          nombreParticipante: participante.nombreParticipante,
+          estado: estadosNombre[participante.usuarioId],
+          esMia: participante.esMia,
+        );
+      }).toList();
+
+      final tieneAlguienPositivo = estadosParticipantes.any((participante) {
+        return participante.estado == EstadoEleccion.meGusta ||
+            participante.estado == EstadoEleccion.favorito;
+      });
+
+      if (tieneAlguienPositivo) {
+        resultado.add(
+          EleccionCompartida(
+            nombreId: nombreId,
+            participantes: estadosParticipantes,
+          ),
+        );
+      }
+    }
+
+    return resultado;
+  }
+
+  @override
+  Stream<void> escucharCambiosElecciones({required String partidaUuid}) {
+    RealtimeChannel? canal;
+    late final StreamController<void> controller;
+
+    controller = StreamController<void>(
+      onListen: () {
+        canal = supabase.channel(
+          'name-choices-$partidaUuid-${identityHashCode(controller)}',
+        );
+
+        canal!
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'name_choices',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: 'game_id',
+                value: partidaUuid,
+              ),
+              callback: (_) {
+                if (!controller.isClosed) {
+                  controller.add(null);
+                }
+              },
+            )
+            .subscribe();
+      },
+      onCancel: () async {
+        if (canal != null) {
+          await supabase.removeChannel(canal!);
+          canal = null;
+        }
+      },
+    );
+
+    return controller.stream;
   }
 
   @override
@@ -85,12 +215,11 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     required EstadoEleccion estado,
   }) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = await _obtenerUuid(partidaId, partidaUuid);
+    final uuid = _obtenerUuid(partidaId, partidaUuid);
     final clave = _crearClave(uuid, nombreId);
 
     final estadoActual = _elecciones[clave];
 
-    // Un "Me gusta" nunca debe rebajar un favorito.
     if (estadoActual == EstadoEleccion.favorito &&
         estado == EstadoEleccion.meGusta) {
       return;
@@ -114,7 +243,7 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     required EstadoEleccion estado,
   }) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = await _obtenerUuid(partidaId, partidaUuid);
+    final uuid = _obtenerUuid(partidaId, partidaUuid);
 
     await _guardarEnSupabase(
       usuarioId: usuarioId,
@@ -129,7 +258,7 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
   @override
   Future<void> eliminarEleccion(int partidaId, String nombreId) async {
     final usuarioId = _comprobarUsuario();
-    final uuid = await _obtenerUuid(partidaId, null);
+    final uuid = _obtenerUuid(partidaId, null);
 
     await supabase
         .from('name_choices')
@@ -156,19 +285,12 @@ class EleccionesSupabaseRepository implements EleccionesRepository {
     }, onConflict: 'game_id,user_id,name_id');
   }
 
-  Future<String> _obtenerUuid(int partidaId, String? partidaUuid) async {
-    if (partidaUuid != null) {
-      _uuidPorId[partidaId] = partidaUuid;
-      _idPorUuid[partidaUuid] = partidaId;
+  String _obtenerUuid(int partidaId, String? partidaUuid) {
+    if (partidaUuid != null && _idPorUuid.containsKey(partidaUuid)) {
       return partidaUuid;
     }
 
-    var uuid = _uuidPorId[partidaId];
-
-    if (uuid == null) {
-      await _actualizarMapaPartidas();
-      uuid = _uuidPorId[partidaId];
-    }
+    final uuid = _uuidPorId[partidaId];
 
     if (uuid == null) {
       throw StateError('No se encuentra el UUID de la partida.');

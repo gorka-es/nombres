@@ -23,10 +23,11 @@ class PartidasSupabaseRepository implements PartidasRepository {
       throw StateError('No hay una sesión válida para cargar las partidas.');
     }
 
+    // RLS devuelve únicamente las partidas a las que este usuario
+    // tiene acceso, tanto propias como compartidas.
     final respuesta = await supabase
         .from('games')
-        .select('id, name, gender, include_unisex, created_at')
-        .eq('created_by', usuarioId)
+        .select('id, name, gender, include_unisex, created_at, created_by')
         .order('created_at', ascending: true);
 
     var idLocal = 1;
@@ -38,6 +39,7 @@ class PartidasSupabaseRepository implements PartidasRepository {
         nombre: fila['name'] as String,
         genero: fila['gender'] as String,
         incluirUnisex: fila['include_unisex'] == true,
+        creadorId: fila['created_by'] as String,
       );
 
       _partidas.add(partida);
@@ -94,6 +96,7 @@ class PartidasSupabaseRepository implements PartidasRepository {
       nombre: nombreFinal,
       genero: genero,
       incluirUnisex: incluirUnisex,
+      creadorId: usuarioId,
     );
 
     await supabase.from('games').insert({
@@ -115,6 +118,10 @@ class PartidasSupabaseRepository implements PartidasRepository {
   @override
   Future<void> eliminarPartida(Partida partida) async {
     final usuarioId = _comprobarUsuario();
+
+    if (partida.creadorId != null && partida.creadorId != usuarioId) {
+      throw StateError('Solo el propietario puede eliminar la partida.');
+    }
 
     await supabase
         .from('games')

@@ -6,9 +6,12 @@ import '../repositories/auth_repository.dart';
 import '../repositories/partidas_repository.dart';
 import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
+import '../repositories/invitaciones_repository.dart';
 import '../theme/app_theme.dart';
+import 'invitacion_partida_dialog.dart';
 import 'nueva_partida_screen.dart';
 import 'seleccion_nombres_screen.dart';
+import 'unirse_partida_dialog.dart';
 
 class InicioScreen extends StatefulWidget {
   final String nombre;
@@ -16,6 +19,7 @@ class InicioScreen extends StatefulWidget {
   final NombresRepository nombresRepository;
   final EleccionesRepository eleccionesRepository;
   final AuthRepository authRepository;
+  final InvitacionesRepository? invitacionesRepository;
 
   const InicioScreen({
     super.key,
@@ -24,6 +28,7 @@ class InicioScreen extends StatefulWidget {
     required this.nombresRepository,
     required this.eleccionesRepository,
     required this.authRepository,
+    this.invitacionesRepository,
   });
 
   @override
@@ -244,6 +249,20 @@ class _InicioScreenState extends State<InicioScreen> {
     );
   }
 
+  void _mostrarInvitacion(Partida partida) {
+    final repositorio = widget.invitacionesRepository;
+
+    if (repositorio == null) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (_) => InvitacionPartidaDialog(
+        partida: partida,
+        invitacionesRepository: repositorio,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -283,14 +302,12 @@ class _InicioScreenState extends State<InicioScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _cabecera(),
-
                   const SizedBox(height: 32),
-
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Mis partidas',
+                        'Partidas',
                         style: TextStyle(
                           fontFamily: 'serif',
                           fontSize: 25,
@@ -308,9 +325,7 @@ class _InicioScreenState extends State<InicioScreen> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 16),
-
                   Expanded(
                     child: partidas.isEmpty
                         ? _pantallaVacia()
@@ -324,9 +339,7 @@ class _InicioScreenState extends State<InicioScreen> {
                             },
                           ),
                   ),
-
                   const SizedBox(height: 12),
-
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -335,7 +348,17 @@ class _InicioScreenState extends State<InicioScreen> {
                       label: const Text('Nueva partida'),
                     ),
                   ),
-
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.invitacionesRepository == null
+                          ? null
+                          : _unirsePartida,
+                      icon: const Icon(Icons.group_add_outlined),
+                      label: const Text('Unirme a una partida'),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                 ],
               ),
@@ -398,22 +421,30 @@ class _InicioScreenState extends State<InicioScreen> {
         ? Icons.eco_outlined
         : Icons.local_florist_outlined;
 
+    // En producción todas las partidas de Supabase tienen creadorId.
+    // El valor null se conserva como compatibilidad con el repositorio local.
+    final esPropietario =
+        partida.creadorId == null ||
+        partida.creadorId == widget.authRepository.usuarioId;
+
     return Slidable(
       key: ValueKey(partida.id),
-      endActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        extentRatio: 0.28,
-        children: [
-          SlidableAction(
-            onPressed: (_) => _confirmarEliminacion(partida),
-            backgroundColor: const Color(0xFFAD625A),
-            foregroundColor: Colors.white,
-            icon: Icons.delete_outline,
-            label: 'Eliminar',
-            borderRadius: BorderRadius.circular(20),
-          ),
-        ],
-      ),
+      endActionPane: esPropietario
+          ? ActionPane(
+              motion: const DrawerMotion(),
+              extentRatio: 0.28,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => _confirmarEliminacion(partida),
+                  backgroundColor: const Color(0xFFAD625A),
+                  foregroundColor: Colors.white,
+                  icon: Icons.delete_outline,
+                  label: 'Eliminar',
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ],
+            )
+          : null,
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -437,9 +468,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   ),
                   child: Icon(icono, color: color, size: 27),
                 ),
-
                 const SizedBox(width: 16),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +484,8 @@ class _InicioScreenState extends State<InicioScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        'Nombres ${partida.genero.toLowerCase()}',
+                        '${esPropietario ? 'Tu partida' : 'Compartida'}'
+                        ' · Nombres ${partida.genero.toLowerCase()}',
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppTheme.verdeOliva,
@@ -464,7 +494,15 @@ class _InicioScreenState extends State<InicioScreen> {
                     ],
                   ),
                 ),
-
+                if (esPropietario && widget.invitacionesRepository != null)
+                  IconButton(
+                    tooltip: 'Compartir partida',
+                    onPressed: () => _mostrarInvitacion(partida),
+                    icon: const Icon(
+                      Icons.copy_outlined,
+                      color: AppTheme.verdeOliva,
+                    ),
+                  ),
                 const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
@@ -574,5 +612,64 @@ class _InicioScreenState extends State<InicioScreen> {
     setState(() {
       partidas = lista;
     });
+  }
+
+  Future<void> _unirsePartida() async {
+    final invitacionesRepository = widget.invitacionesRepository;
+    final usuarioId = widget.authRepository.usuarioId;
+
+    if (invitacionesRepository == null || usuarioId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se puede procesar la invitación en este momento.'),
+        ),
+      );
+      return;
+    }
+
+    final partidaUuid = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          UnirsePartidaDialog(invitacionesRepository: invitacionesRepository),
+    );
+
+    if (partidaUuid == null || !mounted) return;
+
+    try {
+      await widget.partidasRepository.cargarPartidas(usuarioId);
+      await widget.eleccionesRepository.cargarElecciones(usuarioId);
+
+      final lista = await widget.partidasRepository.obtenerPartidas();
+
+      if (!mounted) return;
+
+      setState(() {
+        partidas = lista;
+      });
+
+      final partida = lista.where((p) => p.uuid == partidaUuid).firstOrNull;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            partida == null
+                ? 'Te has unido a la partida correctamente.'
+                : 'Te has unido a «${partida.nombre}».',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Te has unido, pero no se ha podido actualizar la lista. '
+            'Vuelve a intentarlo.',
+          ),
+        ),
+      );
+    }
   }
 }

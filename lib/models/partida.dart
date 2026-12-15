@@ -6,6 +6,7 @@ class Partida {
   final String nombre;
   final String genero;
   final bool incluirUnisex;
+  final String? creadorId;
 
   Partida({
     required this.id,
@@ -13,6 +14,7 @@ class Partida {
     required this.nombre,
     required this.genero,
     this.incluirUnisex = false,
+    this.creadorId,
   }) : uuid = uuid ?? _generarUuidV4();
 }
 

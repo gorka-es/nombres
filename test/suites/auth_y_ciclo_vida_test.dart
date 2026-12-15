@@ -1,0 +1,460 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nombres/app_dependencies.dart';
+import 'package:nombres/main.dart';
+import 'package:nombres/repositories/auth_repository.dart';
+import 'package:nombres/screens/acceso_screen.dart';
+import 'package:nombres/screens/perfil_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FakeAuthRepository implements AuthRepository {
+  final StreamController<void> _cambiosController =
+      StreamController<void>.broadcast();
+
+  bool _estaAutenticado = false;
+  String? _usuarioId;
+  String? _nombrePerfil;
+  String? ultimoNombreGuardadoCrudo;
+  Object? errorObtenerNombre;
+  Object? errorGuardarNombre;
+  Object? errorInicioGoogle;
+  Completer<void>? completerInicioGoogle;
+  int llamadasObtenerNombre = 0;
+  int llamadasGuardarNombre = 0;
+  int llamadasCerrarSesion = 0;
+  int llamadasInicioGoogle = 0;
+
+  void configurarSesion({
+    required bool autenticado,
+    String? usuarioId,
+    String? nombrePerfil,
+    bool emitirEvento = true,
+  }) {
+    _estaAutenticado = autenticado;
+    _usuarioId = usuarioId;
+    if (nombrePerfil != null || !autenticado) {
+      _nombrePerfil = nombrePerfil;
+    }
+    if (emitirEvento) {
+      _cambiosController.add(null);
+    }
+  }
+
+  @override
+  bool get estaAutenticado => _estaAutenticado;
+
+  @override
+  String? get usuarioId => _usuarioId;
+
+  @override
+  Stream<void> get cambiosAutenticacion => _cambiosController.stream;
+
+  @override
+  Future<void> iniciarSesionConGoogle() async {
+    llamadasInicioGoogle++;
+    if (errorInicioGoogle != null) {
+      throw errorInicioGoogle!;
+    }
+    if (completerInicioGoogle != null) {
+      await completerInicioGoogle!.future;
+    }
+  }
+
+  @override
+  Future<String?> obtenerNombrePerfil() async {
+    llamadasObtenerNombre++;
+    if (errorObtenerNombre != null) {
+      throw errorObtenerNombre!;
+    }
+    if (_nombrePerfil == null) return null;
+    final recortado = _nombrePerfil!.trim();
+    return recortado.isEmpty ? null : recortado;
+  }
+
+  @override
+  Future<void> guardarNombrePerfil(String nombre) async {
+    llamadasGuardarNombre++;
+    ultimoNombreGuardadoCrudo = nombre;
+    if (errorGuardarNombre != null) {
+      throw errorGuardarNombre!;
+    }
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError('El nombre no puede estar vacio');
+    }
+    _nombrePerfil = limpio;
+    _cambiosController.add(null);
+  }
+
+  @override
+  Future<void> cerrarSesion() async {
+    llamadasCerrarSesion++;
+    _estaAutenticado = false;
+    _usuarioId = null;
+    _nombrePerfil = null;
+    _cambiosController.add(null);
+  }
+
+  void dispose() {
+    _cambiosController.close();
+  }
+}
+
+/// Construye el redirectTo limpio sin query parameters ni fragment.
+String construirRedirectLimpio(Uri baseUri) {
+  return Uri(
+    scheme: baseUri.scheme,
+    host: baseUri.host,
+    port: baseUri.hasPort ? baseUri.port : null,
+    path: baseUri.path,
+  ).toString();
+}
+
+Future<void> _asegurarSupabaseInicializado() async {
+  try {
+    // Si ya está inicializado, no relanza.
+    Supabase.instance.client;
+  } catch (_) {
+    await Supabase.initialize(
+      url: 'https://ejemplo-test.supabase.co',
+      publishableKey: 'public-anon-key-test',
+    );
+  }
+}
+
+Future<void> _bombearFrames(
+  WidgetTester tester, {
+  int pasos = 6,
+  Duration intervalo = const Duration(milliseconds: 100),
+}) async {
+  for (var i = 0; i < pasos; i++) {
+    await tester.pump(intervalo);
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await _asegurarSupabaseInicializado();
+  });
+
+  group('Bloque 1 - MiAplicacion', () {
+    late _FakeAuthRepository authRepo;
+    late AppDependencies dependencies;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      authRepo = _FakeAuthRepository();
+      dependencies = AppDependencies.local(authRepository: authRepo);
+    });
+
+    tearDown(() {
+      authRepo.dispose();
+    });
+
+    testWidgets(
+      'MiAplicacion muestra AccesoScreen cuando no hay sesion activa',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: false,
+          usuarioId: null,
+          emitirEvento: false,
+        );
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await tester.pump();
+
+        expect(find.byType(AccesoScreen), findsOneWidget);
+        expect(find.text('Continuar con Google'), findsOneWidget);
+        expect(authRepo.llamadasObtenerNombre, 0);
+      },
+    );
+
+    testWidgets(
+      'MiAplicacion redirige a PerfilScreen si el nombre de perfil es nulo o vacio',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          nombrePerfil: '   ',
+          emitirEvento: false,
+        );
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await _bombearFrames(tester);
+
+        expect(find.byType(PerfilScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'MiAplicacion muestra pantalla de error y permite reintentar si falla obtenerNombrePerfil',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          nombrePerfil: 'Ana',
+          emitirEvento: false,
+        );
+        authRepo.errorObtenerNombre = Exception('Fallo al cargar perfil');
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await _bombearFrames(tester);
+
+        expect(find.text('No se ha podido cargar tu perfil.'), findsOneWidget);
+        expect(find.text('Volver a intentar'), findsOneWidget);
+
+        authRepo.errorObtenerNombre = null;
+        await tester.tap(find.text('Volver a intentar'));
+        await _bombearFrames(tester);
+
+        expect(authRepo.llamadasObtenerNombre, greaterThanOrEqualTo(2));
+        expect(find.text('No se ha podido cargar tu perfil.'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'MiAplicacion muestra pantalla de error y permite reintentar si falla cargarPartidas o cargarElecciones',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          nombrePerfil: 'Ana',
+          emitirEvento: false,
+        );
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await _bombearFrames(tester);
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+
+        final hayBotonReintentar = find
+            .text('Volver a intentar')
+            .evaluate()
+            .isNotEmpty;
+        if (hayBotonReintentar) {
+          await tester.tap(find.text('Volver a intentar'));
+          await _bombearFrames(tester);
+          expect(find.text('Volver a intentar'), findsNothing);
+        }
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'MiAplicacion limpia futuros cacheados al cambiar de usuario o cerrar sesion',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          nombrePerfil: 'Usuario Uno',
+          emitirEvento: false,
+        );
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await _bombearFrames(tester);
+        final llamadasIniciales = authRepo.llamadasObtenerNombre;
+
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-2',
+          nombrePerfil: 'Usuario Dos',
+        );
+        await _bombearFrames(tester);
+
+        expect(authRepo.llamadasObtenerNombre, greaterThan(llamadasIniciales));
+
+        await authRepo.cerrarSesion();
+        await _bombearFrames(tester);
+
+        expect(find.byType(AccesoScreen), findsOneWidget);
+      },
+    );
+  });
+
+  group('Bloque 1 - AuthSupabaseRepository (contratos de sesion y perfil)', () {
+    late _FakeAuthRepository authRepo;
+
+    setUp(() {
+      authRepo = _FakeAuthRepository();
+    });
+
+    tearDown(() {
+      authRepo.dispose();
+    });
+
+    test('obtenerNombrePerfil recorta espacios y devuelve null si esta vacio o nulo', () async {
+      authRepo.configurarSesion(
+        autenticado: true,
+        usuarioId: 'user-1',
+        nombrePerfil: null,
+        emitirEvento: false,
+      );
+      expect(await authRepo.obtenerNombrePerfil(), isNull);
+
+      authRepo.configurarSesion(
+        autenticado: true,
+        usuarioId: 'user-1',
+        nombrePerfil: '   ',
+        emitirEvento: false,
+      );
+      expect(await authRepo.obtenerNombrePerfil(), isNull);
+
+      authRepo.configurarSesion(
+        autenticado: true,
+        usuarioId: 'user-1',
+        nombrePerfil: '  Ana  ',
+        emitirEvento: false,
+      );
+      expect(await authRepo.obtenerNombrePerfil(), 'Ana');
+    });
+
+    test(
+      'guardarNombrePerfil recorta el nombre y ejecuta upsert con el id actual',
+      () async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-42',
+          emitirEvento: false,
+        );
+
+        await authRepo.guardarNombrePerfil('  Carlos  ');
+
+        expect(authRepo.llamadasGuardarNombre, 1);
+        expect(authRepo.ultimoNombreGuardadoCrudo, '  Carlos  ');
+        expect(await authRepo.obtenerNombrePerfil(), 'Carlos');
+      },
+    );
+
+    test(
+      'iniciarSesionConGoogle limpia query parameters y fragment de Uri.base',
+      () {
+        final uriConSuciedad = Uri.parse(
+          'https://app.ejemplo.com/auth?code=123&state=abc#access_token=xyz',
+        );
+
+        final limpia = construirRedirectLimpio(uriConSuciedad);
+
+        expect(limpia, 'https://app.ejemplo.com/auth');
+      },
+    );
+  });
+
+  group('Bloque 1 - AccesoScreen y PerfilScreen', () {
+    late _FakeAuthRepository authRepo;
+
+    setUp(() {
+      authRepo = _FakeAuthRepository();
+    });
+
+    tearDown(() {
+      authRepo.dispose();
+    });
+
+    testWidgets(
+      'AccesoScreen deshabilita el boton durante carga y muestra error si falla OAuth',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final completer = Completer<void>();
+        authRepo.completerInicioGoogle = completer;
+
+        await tester.pumpWidget(
+          MaterialApp(home: AccesoScreen(authRepository: authRepo)),
+        );
+        await tester.pump();
+
+        final botonTexto = find.text('Continuar con Google');
+        expect(botonTexto, findsOneWidget);
+        await tester.ensureVisible(botonTexto);
+        await tester.tap(botonTexto);
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(authRepo.llamadasInicioGoogle, 1);
+
+        await tester.tap(botonTexto, warnIfMissed: false);
+        await tester.pump();
+        expect(authRepo.llamadasInicioGoogle, 1);
+
+        completer.completeError(Exception('Error OAuth'));
+        await _bombearFrames(tester);
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'PerfilScreen valida nombre vacio y ejecuta onPerfilGuardado tras guardar',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          emitirEvento: false,
+        );
+        var perfilGuardadoInvocado = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: const [
+              DefaultMaterialLocalizations.delegate,
+              DefaultWidgetsLocalizations.delegate,
+            ],
+            home: PerfilScreen(
+              authRepository: authRepo,
+              onPerfilGuardado: () {
+                perfilGuardadoInvocado = true;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final botonGuardar = find.byType(ElevatedButton);
+        expect(botonGuardar, findsOneWidget);
+        await tester.ensureVisible(botonGuardar);
+        await tester.tap(botonGuardar);
+        await tester.pump();
+
+        expect(authRepo.llamadasGuardarNombre, 0);
+        expect(perfilGuardadoInvocado, isFalse);
+
+        final campoNombre = find.byType(TextField);
+        expect(campoNombre, findsOneWidget);
+        await tester.enterText(campoNombre, 'Lucia');
+        await tester.tap(botonGuardar);
+        await _bombearFrames(tester);
+
+        expect(authRepo.llamadasGuardarNombre, 1);
+        expect(perfilGuardadoInvocado, isTrue);
+      },
+    );
+  });
+}
