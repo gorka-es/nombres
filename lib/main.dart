@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_dependencies.dart';
-import 'data/supabase/invitaciones_supabase_repository.dart';
 import 'screens/acceso_screen.dart';
 import 'screens/perfil_screen.dart';
 import 'screens/inicio_screen.dart';
@@ -211,9 +210,7 @@ class _MiAplicacionState extends State<MiAplicacion> {
                     nombresRepository: widget.dependencies.nombres,
                     eleccionesRepository: widget.dependencies.elecciones,
                     authRepository: widget.dependencies.auth,
-                    invitacionesRepository: InvitacionesSupabaseRepository(
-                      supabase: Supabase.instance.client,
-                    ),
+                    invitacionesRepository: widget.dependencies.invitaciones,
                   );
                 },
               );
