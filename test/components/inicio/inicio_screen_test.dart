@@ -1,0 +1,336 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nombres/models/partida.dart';
+import 'package:nombres/screens/inicio_screen.dart';
+
+import '../../support/fakes/fake_auth_repository.dart';
+import '../../support/fakes/fake_elecciones_repository.dart';
+import '../../support/fakes/fake_invitaciones_repository.dart';
+import '../../support/fakes/fake_nombres_repository.dart';
+import '../../support/fakes/fake_partidas_repository.dart';
+
+void main() {
+  group('InicioScreen', () {
+    late FakeAuthRepository authRepository;
+    late FakePartidasRepository partidasRepository;
+    late FakeNombresRepository nombresRepository;
+    late FakeEleccionesRepository eleccionesRepository;
+    late FakeInvitacionesRepository invitacionesRepository;
+
+    const usuarioId = 'usuario-1';
+
+    Partida crearPartida({
+      int id = 1,
+      String nombre = 'Partida de prueba',
+      String genero = 'Masculino',
+      String? creadorId = usuarioId,
+    }) {
+      return Partida(
+        id: id,
+        uuid: 'uuid-$id',
+        nombre: nombre,
+        genero: genero,
+        creadorId: creadorId,
+      );
+    }
+
+    setUp(() {
+      authRepository = FakeAuthRepository();
+      authRepository.establecerSesion(usuarioId: usuarioId);
+
+      partidasRepository = FakePartidasRepository(
+        creadorIdPorDefecto: usuarioId,
+      );
+
+      nombresRepository = FakeNombresRepository();
+      eleccionesRepository = FakeEleccionesRepository();
+      invitacionesRepository = FakeInvitacionesRepository();
+    });
+
+    tearDown(() async {
+      await authRepository.dispose();
+      await eleccionesRepository.dispose();
+    });
+
+    Future<void> mostrarPantalla(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: InicioScreen(
+            nombre: 'Ana',
+            partidasRepository: partidasRepository,
+            nombresRepository: nombresRepository,
+            eleccionesRepository: eleccionesRepository,
+            authRepository: authRepository,
+            invitacionesRepository: invitacionesRepository,
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('INI-001 muestra el estado vacío cuando no hay partidas', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      expect(find.text('¡Hola, Ana!'), findsOneWidget);
+      expect(find.text('Partidas'), findsOneWidget);
+      expect(find.text('0 partidas'), findsOneWidget);
+      expect(find.text('Todo empieza con una elección'), findsOneWidget);
+      expect(
+        find.text(
+          'Todavía no tienes partidas.\n'
+          'Crea la primera y empieza a descubrir nombres.',
+        ),
+        findsOneWidget,
+      );
+      expect(partidasRepository.llamadasObtenerPartidas, 1);
+    });
+
+    testWidgets('INI-002 muestra una partida y su contador', (tester) async {
+      partidasRepository.agregarPartida(crearPartida(nombre: 'Partida de Ana'));
+
+      await mostrarPantalla(tester);
+
+      expect(find.text('Partida de Ana'), findsOneWidget);
+      expect(find.text('1 partida'), findsOneWidget);
+      expect(find.text('Tu partida · Nombres masculino'), findsOneWidget);
+    });
+
+    testWidgets('INI-003 muestra todas las partidas y el contador correcto', (
+      tester,
+    ) async {
+      partidasRepository
+        ..agregarPartida(crearPartida(id: 1, nombre: 'Primera partida'))
+        ..agregarPartida(
+          crearPartida(id: 2, nombre: 'Segunda partida', genero: 'Femenino'),
+        )
+        ..agregarPartida(crearPartida(id: 3, nombre: 'Tercera partida'));
+
+      await mostrarPantalla(tester);
+
+      expect(find.text('Primera partida'), findsOneWidget);
+      expect(find.text('Segunda partida'), findsOneWidget);
+      expect(find.text('Tercera partida'), findsOneWidget);
+      expect(find.text('3 partidas'), findsOneWidget);
+    });
+
+    testWidgets('INI-004 distingue partidas propias y compartidas', (
+      tester,
+    ) async {
+      partidasRepository
+        ..agregarPartida(
+          crearPartida(id: 1, nombre: 'Mi partida', creadorId: usuarioId),
+        )
+        ..agregarPartida(
+          crearPartida(
+            id: 2,
+            nombre: 'Partida compartida',
+            creadorId: 'otro-usuario',
+          ),
+        );
+
+      await mostrarPantalla(tester);
+
+      expect(find.text('Tu partida · Nombres masculino'), findsOneWidget);
+      expect(find.text('Compartida · Nombres masculino'), findsOneWidget);
+    });
+
+    testWidgets('INI-005 no ofrece compartir una partida ajena', (
+      tester,
+    ) async {
+      partidasRepository.agregarPartida(
+        crearPartida(nombre: 'Partida compartida', creadorId: 'otro-usuario'),
+      );
+
+      await mostrarPantalla(tester);
+
+      expect(find.text('Partida compartida'), findsOneWidget);
+      expect(find.text('Compartida · Nombres masculino'), findsOneWidget);
+      expect(find.byTooltip('Compartir partida'), findsNothing);
+    });
+
+    testWidgets('INI-006 abre la pantalla de selección de la partida', (
+      tester,
+    ) async {
+      partidasRepository.agregarPartida(
+        crearPartida(nombre: 'Partida para abrir'),
+      );
+
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.text('Partida para abrir'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Partida para abrir'), findsOneWidget);
+      expect(find.text('¡Has terminado!'), findsOneWidget);
+
+      expect(nombresRepository.llamadasObtenerMasculinos, 1);
+    });
+
+    testWidgets('INI-007 no elimina la partida si se cancela', (tester) async {
+      final partida = crearPartida(nombre: 'Partida que conservar');
+
+      partidasRepository.agregarPartida(partida);
+
+      await mostrarPantalla(tester);
+
+      await tester.drag(
+        find.text('Partida que conservar'),
+        const Offset(-500, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Eliminar'), findsOneWidget);
+
+      await tester.tap(find.text('Eliminar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Eliminar partida'), findsOneWidget);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(partidasRepository.llamadasEliminarPartida, 0);
+      expect(find.text('Partida que conservar'), findsOneWidget);
+      expect(find.text('1 partida'), findsOneWidget);
+    });
+
+    testWidgets('INI-008 elimina la partida después de confirmar', (
+      tester,
+    ) async {
+      final partida = crearPartida(nombre: 'Partida para eliminar');
+
+      partidasRepository.agregarPartida(partida);
+
+      await mostrarPantalla(tester);
+
+      await tester.drag(
+        find.text('Partida para eliminar'),
+        const Offset(-500, 0),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Eliminar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Eliminar partida'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+      await tester.pumpAndSettle();
+
+      expect(partidasRepository.llamadasEliminarPartida, 1);
+      expect(partidasRepository.partidasEliminadas.single, same(partida));
+      expect(find.text('Partida para eliminar'), findsNothing);
+      expect(find.text('0 partidas'), findsOneWidget);
+    });
+
+    testWidgets('INI-009 no cierra sesión si se cancela la confirmación', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          '¿Quieres cerrar tu sesión? '
+          'Tendrás que volver a iniciar sesión con Google para entrar.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(authRepository.llamadasCerrarSesion, 0);
+      expect(authRepository.estaAutenticado, isTrue);
+    });
+
+    testWidgets('INI-010 cierra sesión después de confirmar', (tester) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+
+      // No usamos pumpAndSettle porque el indicador de carga
+      // continúa animándose después del cierre correcto.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(authRepository.llamadasCerrarSesion, 1);
+      expect(authRepository.estaAutenticado, isFalse);
+      expect(authRepository.usuarioId, isNull);
+    });
+
+    testWidgets('INI-011 muestra un error si falla el cierre de sesión', (
+      tester,
+    ) async {
+      authRepository.errorCerrarSesion = Exception('Error de prueba');
+
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(authRepository.llamadasCerrarSesion, 1);
+      expect(authRepository.estaAutenticado, isTrue);
+      expect(find.text('No se ha podido cerrar la sesión.'), findsOneWidget);
+
+      expect(find.byTooltip('Cerrar sesión'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('INI-012 crea una partida con los datos seleccionados', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.text('Nueva partida'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Qué tipo de nombres buscas?'), findsOneWidget);
+
+      await tester.tap(find.text('Nombres masculinos'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Incluir nombres Unisex?'), findsOneWidget);
+
+      await tester.tap(find.text('Sí, incluirlos'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pon nombre a tu partida'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Nombres favoritos');
+
+      await tester.tap(find.text('Crear partida'));
+      await tester.pumpAndSettle();
+
+      expect(partidasRepository.llamadasCrearPartida, 1);
+
+      expect(partidasRepository.parametrosCreacion.single, {
+        'genero': 'Masculino',
+        'incluirUnisex': true,
+        'nombre': 'Nombres favoritos',
+      });
+
+      expect(find.text('Nombres favoritos'), findsOneWidget);
+      expect(find.text('¡Has terminado!'), findsOneWidget);
+    });
+  });
+}

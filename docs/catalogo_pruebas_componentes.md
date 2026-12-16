@@ -84,7 +84,34 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | PER-005 | Estado de carga | Mantener pendiente el guardado. | Se muestra el indicador de carga y se bloquea el botón. | Superada |
 | PER-006 | Error de guardado | Provocar un error al guardar. | Se muestra el error y se permite reintentar. | Superada |
 
+**Resultado actual:** 6 pruebas superadas de 6.
+
 ---
+
+
+### 3.3. InicioScreen
+
+**Archivo:** `test/components/inicio/inicio_screen_test.dart`
+
+**Objetivo:** comprobar la carga y gestión de partidas, la navegación y las acciones de sesión desde la pantalla principal.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| INI-001 | Lista vacía | Abrir InicioScreen sin partidas. | Se muestra el mensaje de bienvenida a la primera partida y el contador indica 0 partidas. | Superada |
+| INI-002 | Una partida | Cargar una partida. | Se muestra la partida y el contador indica 1 partida. | Superada |
+| INI-003 | Varias partidas | Cargar varias partidas. | Se muestran todas y el contador indica el número correcto de partidas. | Superada |
+| INI-004 | Partidas propias y compartidas | Cargar partidas con distintos creadores. | Se identifica correctamente cada partida como propia o compartida. | Superada |
+| INI-005 | Acciones de partidas compartidas | Mostrar una partida cuyo creador es otro usuario. | No se ofrecen las acciones de eliminar ni compartir. | Superada |
+| INI-006 | Abrir partida | Pulsar una tarjeta de partida. | Se navega a la pantalla de selección correspondiente a esa partida. | Superada |
+| INI-007 | Cancelar eliminación | Iniciar la eliminación y pulsar «Cancelar». | La partida permanece y no se llama al repositorio para eliminarla. | Superada |
+| INI-008 | Confirmar eliminación | Iniciar la eliminación y confirmar. | Se llama al repositorio y se actualiza la lista de partidas. | Superada |
+| INI-009 | Cancelar cierre de sesión | Pulsar cerrar sesión y cancelar. | No se llama al repositorio de autenticación. | Superada |
+| INI-010 | Confirmar cierre de sesión | Confirmar el cierre. | Se llama al método de cierre de sesión del repositorio. | Superada |
+| INI-011 | Error al cerrar sesión | Provocar un error en el repositorio. | Se muestra el aviso de error y se recupera el botón de cierre de sesión. | Superada |
+| INI-012 | Crear partida | Elegir género, opción Unisex y nombre. | Se crea la partida con los argumentos correctos, se actualiza la lista y se abre su pantalla de selección. | Superada |
+
+**Resultado actual:** 12 pruebas superadas de 12.
+
 
 ## 4. Resumen de cobertura
 
@@ -92,7 +119,8 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 |---|---:|---:|---:|
 | AccesoScreen | 6 | 6 | 0 |
 | PerfilScreen | 6 | 6 | 0 |
-| **Total** | **12** | **12** | **0** |
+| InicioScreen | 12 | 12 | 0 |
+| **Total** | **24** | **24** | **0** |
 
 Este resumen se actualizará conforme se implementen y ejecuten nuevas pruebas.
 
@@ -104,7 +132,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Área | Componente | Archivo de test previsto | Estado |
 |---|---|---|---|
-| Inicio | InicioScreen | `test/components/inicio/inicio_screen_test.dart` | Pendiente |
+| Inicio | InicioScreen | `test/components/inicio/inicio_screen_test.dart` | Superado |
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Pendiente |
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Pendiente |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Pendiente |
@@ -134,9 +162,12 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 ---
 
+
 ## 7. Historial de actualizaciones
 
 | Fecha | Actualización |
 |---|---|
+| 16/12/2026 | Se validan las 12 pruebas de InicioScreen (INI-001 a INI-012). Las 24 pruebas de componentes definidas están superadas. La suite global alcanza 66/66 pruebas superadas y `flutter analyze` finaliza sin avisos. |
 | 16/12/2026 | Se validan las 6 pruebas de PerfilScreen. Las 12 pruebas de AccesoScreen y PerfilScreen están superadas. |
 | 16/12/2026 | Creación del catálogo. Incorporación de los casos de AccesoScreen y PerfilScreen. |
+

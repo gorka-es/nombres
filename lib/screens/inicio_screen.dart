@@ -148,65 +148,11 @@ class _InicioScreenState extends State<InicioScreen> {
 
     if (incluirUnisex == null || !mounted) return;
 
-    final controladorNombre = TextEditingController();
-
-    String? nombrePartida;
-
-    try {
-      nombrePartida = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          return AlertDialog(
-            backgroundColor: AppTheme.marfil,
-            title: const Text(
-              'Pon nombre a tu partida',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                color: AppTheme.textoPrincipal,
-              ),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Puedes darle un nombre para identificarla. '
-                  'Si lo dejas vacío, le asignaremos uno automáticamente.',
-                  style: TextStyle(height: 1.5, color: AppTheme.textoPrincipal),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: controladorNombre,
-                  autofocus: true,
-                  maxLength: 40,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la partida',
-                    hintText: 'Ej. Nombres favoritos',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(''),
-                child: const Text('Nombre automático'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(context).pop(controladorNombre.text);
-                },
-                child: const Text('Crear partida'),
-              ),
-            ],
-          );
-        },
-      );
-    } finally {
-      controladorNombre.dispose();
-    }
+    final nombrePartida = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _DialogoNombrePartida(),
+    );
 
     if (nombrePartida == null || !mounted) return;
 
@@ -671,5 +617,68 @@ class _InicioScreenState extends State<InicioScreen> {
         ),
       );
     }
+  }
+}
+
+class _DialogoNombrePartida extends StatefulWidget {
+  const _DialogoNombrePartida();
+
+  @override
+  State<_DialogoNombrePartida> createState() => _DialogoNombrePartidaState();
+}
+
+class _DialogoNombrePartidaState extends State<_DialogoNombrePartida> {
+  final TextEditingController _controladorNombre = TextEditingController();
+
+  @override
+  void dispose() {
+    _controladorNombre.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppTheme.marfil,
+      title: const Text(
+        'Pon nombre a tu partida',
+        style: TextStyle(fontFamily: 'Georgia', color: AppTheme.textoPrincipal),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Puedes darle un nombre para identificarla. '
+            'Si lo dejas vacío, le asignaremos uno automáticamente.',
+            style: TextStyle(height: 1.5, color: AppTheme.textoPrincipal),
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _controladorNombre,
+            autofocus: true,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Nombre de la partida',
+              hintText: 'Ej. Nombres favoritos',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(''),
+          child: const Text('Nombre automático'),
+        ),
+        FilledButton(
+          onPressed: () {
+            Navigator.of(context).pop(_controladorNombre.text);
+          },
+          child: const Text('Crear partida'),
+        ),
+      ],
+    );
   }
 }
