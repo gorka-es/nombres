@@ -1,0 +1,311 @@
+# Plan de Pruebas E2E (End-to-End) — Proyecto `nombres`
+
+Documento técnico de especificación de casos de prueba E2E automatizables (`integration_test`) para el equipo de desarrollo.
+
+> **Nota sobre alcance y visibilidad de código:** Este plan se ha diseñado a partir de los flujos, contratos y fragmentos de código visibles en el repositorio de análisis (`AccesoScreen`, `InicioScreen`, `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `InvitacionPartidaDialog`, `SeleccionNombresScreen`, `EleccionesSupabaseRepository`, `PartidasSupabaseRepository`, etc.). Antes de ejecutar la suite completa, el equipo de desarrollo deberá verificar los selectores (`Key` / textos exactos) y firmas de inyección sobre el código fuente completo.
+
+## Checklist de Progreso de Implementación
+
+### Bloque A — Acceso, Perfil y Ciclo de Vida de Sesión
+
+* [ ] `E2E-01` — `E2E_acceso_muestra_pantalla_acceso_sin_sesion`
+* [ ] `E2E-02` — `E2E_acceso_bloquea_doble_envio_y_muestra_error_oauth`
+* [ ] `E2E-03` — `E2E_perfil_redirige_si_nombre_nulo_o_espacios`
+* [ ] `E2E-04` — `E2E_perfil_valida_vacio_y_avanza_tras_guardar`
+* [ ] `E2E-05` — `E2E_sesion_error_obtener_perfil_permite_reintentar`
+* [ ] `E2E-06` — `E2E_sesion_error_cargar_partidas_o_elecciones_reintenta`
+* [ ] `E2E-07` — `E2E_sesion_limpia_cache_al_cambiar_usuario_o_salir`
+* [ ] `E2E-08` — `E2E_cerrar_sesion_cancela_o_recupera_si_falla`
+
+### Bloque B — Gestión de Partidas
+
+* [ ] `E2E-09` — `E2E_inicio_muestra_estado_vacio_sin_partidas`
+* [ ] `E2E-10` — `E2E_inicio_lista_partidas_y_reintenta_ante_fallo`
+* [ ] `E2E-11` — `E2E_nueva_partida_cancela_en_genero_o_unisex`
+* [ ] `E2E-12` — `E2E_nueva_partida_crea_con_nombre_manual_o_automatico`
+* [ ] `E2E-13` — `E2E_eliminar_partida_requiere_confirmacion_y_actualiza`
+* [ ] `E2E-14` — `E2E_partida_compartida_oculta_acciones_de_propietario`
+
+### Bloque C — Selección de Nombres, Elecciones y Nombres Guardados
+
+* [ ] `E2E-15` — `E2E_seleccion_carga_catalogo_y_excluye_descartados`
+* [ ] `E2E-16` — `E2E_elecciones_registra_me_gusta_favorito_y_no_degrada`
+* [ ] `E2E-17` — `E2E_seleccion_pasa_a_segunda_vuelta_con_seleccionados`
+* [ ] `E2E-18` — `E2E_seleccion_maneja_catalogo_vacio_o_error_de_carga`
+* [ ] `E2E-19` — `E2E_guardados_muestra_secciones_coincidencias_y_estados`
+* [ ] `E2E-20` — `E2E_guardados_permite_cambiar_o_eliminar_eleccion_por_gesto`
+
+### Bloque D — Invitaciones, Unirse a Partida y Sincronización
+
+* [ ] `E2E-21` — `E2E_invitacion_carga_copia_y_regenera_codigo`
+* [ ] `E2E-22` — `E2E_invitacion_revoca_tras_confirmacion_y_maneja_error`
+* [ ] `E2E-23` — `E2E_unirse_partida_valida_codigo_y_reporta_falta_deps`
+* [ ] `E2E-24` — `E2E_realtime_actualiza_guardados_y_coincidencias_sin_colision`
+
+---
+
+## 1. Riesgos Técnicos y Puntos Frágiles a Cubrir en E2E
+
+1. **Dependencia de `Supabase.instance` y sesión OAuth externa (Bloqueante):**
+   * `MiAplicacion` y los repositorios de producción acceden a `Supabase.instance` / `Supabase.instance.client`. Si no se inicializa Supabase o no se inyectan dependencias controladas mediante `AppDependencies`, los tests lanzan `AssertionError: You must initialize the supabase instance before calling Supabase.instance`.
+   * El flujo real de Google OAuth abre ventanas externas del navegador/SO; la suite E2E debe ejecutarse contra un entorno de pruebas controlado o con repositorios/sesión inyectados para evitar bloqueos y contaminar datos reales.
+2. **Invalidación de futuros cacheados y cambio de usuario (Bloqueante):**
+   * `MiAplicacion` mantiene futuros en memoria (`_perfilFuture`, `_partidasFuture`) y escucha `cambiosAutenticacion`. Un cambio de `usuarioId` o cierre de sesión debe invalidar por completo el estado previo.
+3. **Reglas de negocio en elecciones y protección de favoritos (Bloqueante):**
+   * `EleccionesSupabaseRepository.guardarEleccion` impide degradar un estado `favorito` a `meGusta`, mientras que `actualizarEleccion` sí permite modificarlo.
+   * `obtenerEleccionesCompartidas` solo debe devolver nombres con al menos un voto positivo (`meGusta` o `favorito`) y exigir una lista no vacía de participantes desde la RPC `obtener_participantes_partida`.
+4. **Concurrencia entre actualizaciones Realtime y acciones de usuario (Funcional):**
+   * `NombresGuardadosScreen` y `ComparacionCoincidenciasScreen` escuchan cambios de elecciones y posponen recargas mediante `_recargaPendiente` si `_cargandoDatos` o `_procesandoAccion` están activos. Debe verificarse que no se pierdan actualizaciones ni se produzcan bucles o bloqueos.
+5. **Gestos de deslizamiento y umbrales en `TarjetaDeslizable` (Funcional / Borde):**
+   * Las acciones requieren superar el 45 % del ancho o alto de pantalla (`umbralAccion`), ignorando velocidad insuficiente. Un arrastre cancelado o por debajo del umbral debe devolver la tarjeta al centro y limpiar la captura de fractura sin disparar `onSwipe`.
+6. **Permisos de propietario vs. participante y confirmaciones destructivas (Funcional):**
+   * En partidas compartidas (`creadorId != usuarioId`) deben ocultarse acciones exclusivas del creador (y en `PartidasSupabaseRepository.eliminarPartida` se valida `creadorId == usuarioId`).
+   * Tanto eliminar partida como revocar invitación exigen confirmación explícita en diálogo modal antes de ejecutar la acción.
+
+---
+
+## 2. Especificación Detallada de Casos de Prueba E2E
+
+### Bloque A — Acceso, Perfil y Ciclo de Vida de Sesión
+
+#### `E2E-01` — `E2E_acceso_muestra_pantalla_acceso_sin_sesion`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `MiAplicacion`, `AccesoScreen`, `AuthRepository`
+* **Precondición:** La aplicación inicia con `estaAutenticado == false` y `usuarioId == null`.
+* **Acción / Entrada:** Arrancar la aplicación y esperar el primer renderizado estable.
+* **Resultado esperado:**
+  * Se muestra `AccesoScreen` con el texto `'Bienvenido'` y el botón `'Continuar con Google'`.
+  * No se realizan llamadas a `obtenerNombrePerfil()` ni se cargan partidas.
+
+#### `E2E-02` — `E2E_acceso_bloquea_doble_envio_y_muestra_error_oauth`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `AccesoScreen`, `AuthRepository`
+* **Precondición:** Usuario en `AccesoScreen`. `iniciarSesionConGoogle()` configurado primero con latencia y luego lanzando excepción.
+* **Acción / Entrada:** Pulsar `'Continuar con Google'` dos veces seguidas durante la carga; posteriormente simular fallo de OAuth.
+* **Resultado esperado:**
+  * Durante la espera, el botón queda deshabilitado (`onPressed == null`), muestra `CircularProgressIndicator` y el texto `'Conectando...'`, ejecutando una única llamada de inicio de sesión.
+  * Al fallar, se restaura el botón `'Continuar con Google'` y se muestra el mensaje de error en pantalla.
+
+#### `E2E-03` — `E2E_perfil_redirige_si_nombre_nulo_o_espacios`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `MiAplicacion`, `PerfilScreen`, `AuthRepository`
+* **Precondición:** Usuario autenticado (`estaAutenticado == true`), pero `obtenerNombrePerfil()` devuelve `null`, `""` o `"   "`.
+* **Acción / Entrada:** Arrancar la aplicación con la sesión activa.
+* **Resultado esperado:**
+  * La aplicación bloquea el acceso a `InicioScreen` y redirige obligatoriamente a `PerfilScreen` (`'¡Bienvenido!'` / `'¿Cómo te llamas?'`).
+
+#### `E2E-04` — `E2E_perfil_valida_vacio_y_avanza_tras_guardar`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `PerfilScreen`, `MiAplicacion`, `AuthRepository`
+* **Precondición:** Usuario autenticado en `PerfilScreen`.
+* **Acción / Entrada:** Intentar guardar con el campo vacío o solo con espacios (`"   "`); después introducir `"  Laura  "` y confirmar.
+* **Resultado esperado:**
+  * Con entrada vacía/espacios, se muestra `'Escribe tu nombre para continuar.'` y no se invoca `guardarNombrePerfil`.
+  * Con nombre válido, se recorta el texto (`"Laura"`), se persiste el perfil y la app transiciona hacia `InicioScreen`.
+
+#### `E2E-05` — `E2E_sesion_error_obtener_perfil_permite_reintentar`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `MiAplicacion`, `AuthRepository`
+* **Precondición:** Usuario autenticado; `obtenerNombrePerfil()` lanza excepción en el primer intento y devuelve `"Laura"` en el segundo.
+* **Acción / Entrada:** Arrancar la app, esperar el estado de error y pulsar `'Volver a intentar'`.
+* **Resultado esperado:**
+  * No queda un `CircularProgressIndicator` infinito; se muestra el mensaje de error de perfil y el botón `'Volver a intentar'`.
+  * Al reintentar, se invalida el futuro cacheado, vuelve a consultarse el perfil y la app avanza con normalidad.
+
+#### `E2E-06` — `E2E_sesion_error_cargar_partidas_o_elecciones_reintenta`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `MiAplicacion`, `PartidasRepository`, `EleccionesRepository`
+* **Precondición:** Usuario autenticado con perfil válido (`"Laura"`), pero falla la carga inicial de partidas o elecciones.
+* **Acción / Entrada:** Arrancar la app, verificar el estado de error y pulsar `'Volver a intentar'` tras restablecer el repositorio.
+* **Resultado esperado:**
+  * Se presenta estado de error recuperable con acción de reintento.
+  * Al reintentar, se recargan partidas y elecciones y se muestra `InicioScreen`.
+
+#### `E2E-07` — `E2E_sesion_limpia_cache_al_cambiar_usuario_o_salir`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `MiAplicacion`, `AuthRepository`
+* **Precondición:** Usuario `user-1` autenticado con perfil y partidas cargadas.
+* **Acción / Entrada:** Emitir cambio de autenticación hacia `user-2` (con otro perfil/partidas) y posteriormente emitir cierre de sesión.
+* **Resultado esperado:**
+  * Al cambiar a `user-2`, se vuelven a consultar perfil y datos sin mostrar datos residuales de `user-1`.
+  * Al cerrar sesión, la app vuelve inmediatamente a `AccesoScreen`.
+
+#### `E2E-08` — `E2E_cerrar_sesion_cancela_o_recupera_si_falla`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InicioScreen`, `AuthRepository`
+* **Precondición:** Usuario autenticado en `InicioScreen`.
+* **Acción / Entrada:** Pulsar cerrar sesión y elegir `'Cancelar'`; volver a pulsar, confirmar `'Cerrar sesión'` con fallo del repositorio; finalmente confirmar con éxito.
+* **Resultado esperado:**
+  * Al cancelar, permanece en `InicioScreen` sin llamar a `cerrarSesion()`.
+  * Si `cerrarSesion()` falla, se desbloquea el estado de carga y se muestra un `SnackBar` de error.
+  * Si tiene éxito, cierra sesión y navega a `AccesoScreen`.
+
+---
+
+### Bloque B — Gestión de Partidas
+
+#### `E2E-09` — `E2E_inicio_muestra_estado_vacio_sin_partidas`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InicioScreen`, `PartidasRepository`
+* **Precondición:** Usuario autenticado con `obtenerPartidas()` devolviendo lista vacía (`[]`).
+* **Acción / Entrada:** Cargar `InicioScreen`.
+* **Resultado esperado:**
+  * Se renderiza la vista vacía con los textos `'Todo empieza con una elección'` y `'Todavía no tienes partidas.\nCrea la primera y empieza a descubrir nombres.'`.
+
+#### `E2E-10` — `E2E_inicio_lista_partidas_y_reintenta_ante_fallo`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InicioScreen`, `PartidasRepository`
+* **Precondición:** Usuario autenticado con una o más partidas registradas (y escenario alternativo de error en carga).
+* **Acción / Entrada:** Abrir `InicioScreen` y verificar listado; probar recuperación si la carga inicial falla.
+* **Resultado esperado:**
+  * Se listan las partidas con su nombre, contador (`1 partida` / `N partidas`) y acción de apertura, y ante fallo de carga se maneja sin excepción no controlada.
+
+#### `E2E-11` — `E2E_nueva_partida_cancela_en_genero_o_unisex`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InicioScreen`, `NuevaPartidaScreen`, `PartidasRepository`
+* **Precondición:** Usuario en `InicioScreen` con 0 partidas.
+* **Acción / Entrada:** Abrir flujo de nueva partida (`'¿Qué tipo de nombres buscas?'`) y volver atrás en selección de género; repetir seleccionando género y cerrando/cancelando antes de confirmar creación.
+* **Resultado esperado:**
+  * No se invoca `crearPartida` en ningún caso y la lista de `InicioScreen` permanece intacta.
+
+#### `E2E-12` — `E2E_nueva_partida_crea_con_nombre_manual_o_automatico`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `InicioScreen`, `NuevaPartidaScreen`, `PartidasRepository`
+* **Precondición:** Usuario autenticado en `InicioScreen`.
+* **Acción / Entrada:**
+  1. Iniciar nueva partida -> elegir `'Masculino'` -> responder opción unisex -> crear con nombre automático.
+  2. Iniciar nueva partida -> elegir `'Femenino'` -> responder opción unisex -> introducir nombre personalizado y crear.
+* **Resultado esperado:**
+  * Ambas partidas se persisten y aparecen listadas en `InicioScreen` con sus parámetros correspondientes (`genero`, `incluirUnisex`, `nombre`).
+
+#### `E2E-13` — `E2E_eliminar_partida_requiere_confirmacion_y_actualiza`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `InicioScreen`, `PartidasRepository`
+* **Precondición:** Usuario autenticado en `InicioScreen` con una partida propia (`creadorId == usuarioId`).
+* **Acción / Entrada:** Disparar eliminación de la partida; pulsar `'Cancelar'` en el diálogo `'Eliminar partida'`; repetir y pulsar `'Eliminar'`.
+* **Resultado esperado:**
+  * Al pulsar `'Cancelar'`, no se llama a `eliminarPartida` y la partida sigue en lista.
+  * Al pulsar `'Eliminar'`, se invoca `eliminarPartida(partida)` y la partida desaparece de `InicioScreen`.
+
+#### `E2E-14` — `E2E_partida_compartida_oculta_acciones_de_propietario`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InicioScreen`, `Partida`
+* **Precondición:** Usuario autenticado con una partida propia (`creadorId == usuarioId`) y una compartida (`creadorId != usuarioId`).
+* **Acción / Entrada:** Inspeccionar ambos elementos en `InicioScreen`.
+* **Resultado esperado:**
+  * La partida propia muestra el botón `'Compartir partida'` y permite eliminación.
+  * La partida compartida oculta las acciones exclusivas del creador/propietario.
+
+---
+
+### Bloque C — Selección de Nombres, Elecciones y Nombres Guardados
+
+#### `E2E-15` — `E2E_seleccion_carga_catalogo_y_excluye_descartados`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `SeleccionNombresScreen`, `NombresRepository`, `EleccionesRepository`
+* **Precondición:** Partida activa con nombres del género configurado y al menos un nombre previamente marcado como `EstadoEleccion.descartado`.
+* **Acción / Entrada:** Entrar en la partida desde `InicioScreen`.
+* **Resultado esperado:**
+  * Se carga el catálogo correspondiente (incluyendo unisex solo si `partida.incluirUnisex == true`) en `'PRIMERA VUELTA'`.
+  * Los nombres ya descartados no se muestran en la baraja inicial.
+
+#### `E2E-16` — `E2E_elecciones_registra_me_gusta_favorito_y_no_degrada`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `SeleccionNombresScreen`, `TarjetaDeslizable`, `EleccionesRepository`
+* **Precondición:** Usuario dentro de `SeleccionNombresScreen` con nombres disponibles.
+* **Acción / Entrada:**
+  * Deslizar por debajo del 45 % de pantalla y soltar (gesto cancelado).
+  * Deslizar a la izquierda (`descartado`), derecha (`meGusta`) y arriba (`favorito`) superando el 45 % del umbral.
+  * Intentar guardar `meGusta` sobre un nombre que ya tiene estado `favorito`.
+* **Resultado esperado:**
+  * El arrastre por debajo del umbral devuelve la tarjeta al centro sin registrar elección.
+  * Los deslizamientos válidos persisten `descartado`, `meGusta` y `favorito`.
+  * Un nombre en `favorito` no se degrada a `meGusta` mediante `guardarEleccion`.
+
+#### `E2E-17` — `E2E_seleccion_pasa_a_segunda_vuelta_con_seleccionados`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `SeleccionNombresScreen`, `EleccionesRepository`
+* **Precondición:** Baraja de primera vuelta con 3 nombres: uno se descarta, uno recibe `meGusta` y uno `favorito`.
+* **Acción / Entrada:** Completar el deslizamiento de todas las tarjetas de la primera vuelta.
+* **Resultado esperado:**
+  * Al agotarse la primera vuelta, se inicia `'SEGUNDA VUELTA'` (`'Repasando tus elecciones'`) incluyendo únicamente los nombres positivos (`meGusta` y `favorito`) y excluyendo los descartados.
+
+#### `E2E-18` — `E2E_seleccion_maneja_catalogo_vacio_o_error_de_carga`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `SeleccionNombresScreen`, `NombresRepository`
+* **Precondición:** Partida abierta cuando `NombresRepository` devuelve lista vacía o lanza error al obtener nombres.
+* **Acción / Entrada:** Navegar a `SeleccionNombresScreen`.
+* **Resultado esperado:**
+  * Se muestra un estado vacío o mensaje de error controlado sin bloquear la pantalla ni impedir volver a `InicioScreen`.
+
+#### `E2E-19` — `E2E_guardados_muestra_secciones_coincidencias_y_estados`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `EleccionesRepository`
+* **Precondición:** Partida compartida con elecciones propias (`meGusta`/`favorito`), coincidencias entre ≥2 participantes, y escenario sin datos / con error.
+* **Acción / Entrada:** Abrir `NombresGuardadosScreen`, alternar entre sección de favoritos propios y coincidencias, y probar estados vacío y de error.
+* **Resultado esperado:**
+  * Muestra `'Todavía no tienes nombres guardados.'` o `'Todavía no hay coincidencias.'` cuando cada sección está vacía.
+  * Cuando hay datos, muestra las tarjetas correspondientes y maneja fallos de carga mostrando el icono y mensaje de error.
+
+#### `E2E-20` — `E2E_guardados_permite_cambiar_o_eliminar_eleccion_por_gesto`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `NombresGuardadosScreen`, `TarjetaDeslizable`, `EleccionesRepository`
+* **Precondición:** Usuario en `NombresGuardadosScreen` con al menos un nombre guardado en favoritos/me gusta.
+* **Acción / Entrada:** Deslizar horizontalmente para navegar en el carrusel; deslizar hacia arriba (`'Cambiar elección'`) y hacia abajo (`'Eliminar elección'`).
+* **Resultado esperado:**
+  * El deslizamiento horizontal cambia el índice de tarjeta sin modificar elecciones.
+  * Deslizar arriba alterna/actualiza el estado mediante `actualizarEleccion`.
+  * Deslizar abajo elimina la elección mediante `eliminarEleccion` y actualiza la lista.
+
+---
+
+### Bloque D — Invitaciones, Unirse a Partida y Sincronización
+
+#### `E2E-21` — `E2E_invitacion_carga_copia_y_regenera_codigo`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InvitacionPartidaDialog`, `InvitacionesRepository`
+* **Precondición:** Partida propia con invitación activa (`fechaRevocacion == null` y `fechaCaducidad > now`).
+* **Acción / Entrada:** Abrir `InvitacionPartidaDialog` desde `InicioScreen`, pulsar `'Copiar'` y probar regeneración de código cuando está inactiva/expirada.
+* **Resultado esperado:**
+  * Muestra el código activo y la fecha de caducidad con formato `dd/mm/aaaa`.
+  * Al pulsar `'Copiar'`, copia al portapapeles y muestra `SnackBar` `'Código copiado.'`.
+  * Cuando no hay invitación activa, muestra `'Nuevo código'` y al pulsarlo regenera y muestra el nuevo código.
+
+#### `E2E-22` — `E2E_invitacion_revoca_tras_confirmacion_y_maneja_error`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `InvitacionPartidaDialog`, `InvitacionesRepository`
+* **Precondición:** `InvitacionPartidaDialog` abierto con una invitación activa.
+* **Acción / Entrada:** Pulsar `'Revocar'` y cancelar en el diálogo `'Revocar invitación'`; volver a pulsar y confirmar `'Revocar'` (probando tanto éxito como fallo del repositorio).
+* **Resultado esperado:**
+  * Al cancelar no se revoca el código.
+  * Al confirmar con éxito, la invitación pasa a estado inactivo (`'Esta invitación ya no está activa.'`) y aparece el botón `'Nuevo código'`.
+  * Si falla cualquier operación (cargar, regenerar o revocar), se muestra el mensaje de error en rojo dentro del diálogo.
+
+#### `E2E-23` — `E2E_unirse_partida_valida_codigo_y_reporta_falta_deps`
+* **Severidad:** Bloqueante
+* **Módulos involucrados:** `InicioScreen`, `UnirsePartidaDialog`, `InvitacionesRepository`
+* **Precondición:** Usuario en `InicioScreen`.
+* **Acción / Entrada:**
+  1. Pulsar unirse a partida cuando `invitacionesRepository == null` o `usuarioId == null`.
+  2. Con dependencias válidas, introducir código vacío o de longitud inválida y confirmar; luego introducir código válido de 20 caracteres (con espacios/minúsculas) y confirmar.
+* **Resultado esperado:**
+  * Sin dependencias/usuario, muestra `SnackBar` `'No se puede procesar la invitación en este momento.'`.
+  * Con código inválido, muestra validación sin llamar al backend.
+  * Con código válido, normaliza a mayúsculas sin espacios, ejecuta `aceptarInvitacion` y recarga la nueva partida compartida en `InicioScreen` mostrando `'Te has unido a «...».'`.
+
+#### `E2E-24` — `E2E_realtime_actualiza_guardados_y_coincidencias_sin_colision`
+* **Severidad:** Funcional
+* **Módulos involucrados:** `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `EleccionesRepository`
+* **Precondición:** Usuario con `NombresGuardadosScreen` o `ComparacionCoincidenciasScreen` abierta y suscripción activa a cambios de elecciones.
+* **Acción / Entrada:** Emitir un evento externo de cambio en `name_choices` mientras la pantalla está en reposo, y emitir otro mientras `_procesandoAccion` o `_cargandoDatos` está en curso.
+* **Resultado esperado:**
+  * En reposo, recarga silenciosamente (`mostrarCarga: false`) conservando `_nombreActual?.id` si sigue presente.
+  * Durante una acción en curso, marca `_recargaPendiente` y ejecuta la recarga al finalizar sin solapar peticiones ni romper la UI.
+
+---
+
+## 3. Recomendaciones de Implementación para el Equipo de Desarrollo
+
+1. **Ubicación:** Crear los archivos bajo `integration_test/` agrupados por bloque (`auth_ciclo_vida_e2e_test.dart`, `partidas_e2e_test.dart`, `seleccion_guardados_e2e_test.dart`, `invitaciones_e2e_test.dart`).
+2. **Inyección de dependencias:** Aprovechar `AppDependencies` (modo fakes/repositorios controlados para CI determinista y entorno Supabase de staging para validación de RPCs y Realtime) y evitar llamadas directas sin inicializar a `Supabase.instance` dentro de los tests de widget/integración.
+3. **Selectores estables:** Añadir `Key` semánticos en pantallas, tarjetas y diálogos clave para evitar fragilidad ante cambios de texto o tipografía.

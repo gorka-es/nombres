@@ -1,0 +1,562 @@
+# Aplicación Nombres — Estrategia de pruebas y criterios de calidad
+
+**Última actualización:** 16 de diciembre de 2026  
+**Proyecto:** Aplicación elección nombre  
+**Repositorio:** [https://github.com/gorka-es/nombres](https://github.com/gorka-es/nombres)
+
+Este documento define la estrategia común de calidad y pruebas del proyecto. Complementa, pero no sustituye, a:
+
+- `estado_proyecto_nombres_y_hoja_de_ruta.md`: contexto técnico, decisiones y hoja de ruta general.
+    
+- `plan_de_pruebas_e2e.md`: especificación detallada de los 24 casos E2E.
+    
+
+Debe actualizarse cuando cambien las decisiones de pruebas, la arquitectura que las soporta o los criterios de aceptación.
+
+---
+
+## 1. Objetivo
+
+Construir una estrategia de pruebas que permita detectar defectos pronto, comprobar los flujos reales de usuario y evitar que los errores corregidos reaparezcan.
+
+La estrategia debe ser:
+
+- **Fiable:** cada prueba debe comprobar un comportamiento concreto y no limitarse a verificar que no se produce una excepción.
+    
+- **Determinista:** los tests de componentes no deben depender de Internet, OAuth real, Supabase de producción ni datos externos.
+    
+- **Mantenible:** reutilizar fakes y utilidades comunes sin crear abstracciones innecesarias.
+    
+- **Proporcionada:** priorizar los riesgos funcionales y de datos; evitar pruebas visuales costosas que aporten poco.
+    
+- **Automatizable:** poder ejecutar las suites localmente y en integración continua.
+    
+- **Segura:** no utilizar ni borrar datos reales para probar.
+    
+
+## 2. Suites de pruebas
+
+El proyecto tendrá tres suites funcionales diferenciadas. Los tests unitarios técnicos de lógica y repositorios pueden servir de apoyo, pero no constituyen una cuarta suite funcional.
+
+### 2.1. Pruebas de componentes
+
+**Propósito:** comprobar de forma aislada que una pantalla, widget o componente responde correctamente a sus estados, entradas, acciones y dependencias.
+
+Tecnología prevista: `flutter_test`, con repositorios falsos (_fakes_) inyectados.
+
+Características:
+
+- No deben realizar llamadas de red.
+    
+- No deben necesitar una instancia real de Supabase.
+    
+- No deben abrir OAuth ni depender del portapapeles real, salvo que se controle explícitamente la dependencia.
+    
+- Deben verificar tanto lo que ve el usuario como las llamadas y cambios de estado que produce cada acción.
+    
+- Deben cubrir estados normales, vacíos, de carga, error y casos límite relevantes.
+    
+
+Áreas previstas:
+
+- Acceso y perfil.
+    
+- Inicio y creación de partidas.
+    
+- Selección de nombres y gestos de tarjetas.
+    
+- Nombres guardados y comparación de coincidencias.
+    
+- Diálogos de invitación y de unión a partida.
+    
+- Widgets de tarjetas.
+    
+- `MiAplicacion` y ciclo de vida de sesión, una vez que todas las dependencias necesarias se puedan inyectar.
+    
+
+La estructura inicial propuesta es:
+
+```
+test/
+├── components/
+│   ├── auth/
+│   ├── inicio/
+│   ├── seleccion/
+│   ├── guardados/
+│   ├── invitaciones/
+│   ├── widgets/
+│   └── app/
+├── unit/
+│   ├── repositories/
+│   └── services/
+└── support/
+    ├── fakes/
+    ├── builders/
+    └── test_helpers.dart
+```
+
+La estructura es orientativa. Solo se crearán directorios y archivos cuando haya pruebas reales que ubicar en ellos.
+
+
+### 2.2. Pruebas E2E (End-to-End)
+
+**Propósito:** comprobar flujos completos desde la perspectiva del usuario, atravesando pantallas, navegación, repositorios y, cuando corresponda, persistencia.
+
+Ubicación prevista: `integration_test/`.
+
+La especificación funcional está en `plan_de_pruebas_e2e.md`, que contiene 24 casos distribuidos en cuatro bloques:
+
+1. Acceso, perfil y ciclo de vida de sesión.
+2. Gestión de partidas.
+3. Selección de nombres, elecciones y nombres guardados.
+4. Invitaciones, unión a partidas y sincronización.
+
+Se distinguen dos niveles:
+
+**E2E controlados**
+- Ejecutan flujos completos de interfaz y navegación con repositorios fake o dependencias controladas.
+- No necesitan conexión a Supabase ni credenciales reales.
+- Permiten comprobar las interacciones entre pantallas y el comportamiento de la aplicación.
+- No demuestran por sí solos que la persistencia, RLS, RPC o Realtime funcionen en el backend.
+
+**E2E con backend real**
+- Utilizan un proyecto Supabase independiente, destinado exclusivamente a pruebas (staging).
+- Verifican persistencia, aislamiento de datos, RLS, RPC, invitaciones y Realtime.
+- No se ejecutarán contra el proyecto Supabase utilizado por la aplicación en producción.
+
+Estado actual:
+- No existe todavía un proyecto Supabase de staging.
+- Por tanto, se implementarán primero los E2E controlados.
+- Los casos que requieran backend real quedarán identificados y pendientes hasta disponer del entorno separado.
+
+Criterios generales:
+
+- Los flujos OAuth externos deben controlarse o aislarse; no se debe dejar que una automatización dependa de una ventana de Google que requiera intervención manual.
+- Preparar y limpiar únicamente datos creados por la propia prueba, con identificadores inequívocos.
+- No asumir que una prueba ha validado RLS o persistencia real si se ha ejecutado con fakes.
+- No ejecutar pruebas destructivas contra el proyecto Supabase actual.
+
+    
+
+### 2.3. Pruebas de regresión
+
+**Propósito:** ejecutar un conjunto reducido y rápido de pruebas críticas para detectar que un defecto corregido o una funcionalidad esencial vuelve a fallar.
+
+La regresión no será una copia completa de componentes ni de E2E. Será una **selección explícita** de pruebas existentes, complementada por un test específico cuando un defecto histórico no esté cubierto.
+
+Criterios para incluir una prueba:
+
+- Protege una regla de negocio importante.
+    
+- Cubre un defecto que ya ocurrió y podría reaparecer.
+    
+- Protege autenticación, aislamiento entre usuarios o integridad de datos.
+    
+- Cubre una interacción crítica o un punto de fallo con impacto alto.
+    
+- Tiene un resultado estable y tiempo de ejecución razonable.
+    
+
+La selección inicial deberá considerar, como mínimo:
+
+- Acceso sin sesión y transición a sesión autenticada.
+    
+- Perfil obligatorio cuando el nombre está vacío.
+    
+- Invalidación de datos al cambiar de usuario o cerrar sesión.
+    
+- Creación y eliminación de partidas con confirmación.
+    
+- Separación de elecciones por usuario.
+    
+- Protección del estado `favorito` frente a una degradación accidental a `meGusta`.
+    
+- Umbral de gesto: un arrastre insuficiente no debe guardar una elección.
+    
+- Exclusión de nombres descartados y composición correcta de la segunda vuelta.
+    
+- Permisos distintos para propietario y miembro.
+    
+- Validación y aceptación de invitaciones.
+    
+- Actualización de coincidencias y sincronización Realtime.
+    
+
+La lista definitiva se establecerá cuando las pruebas nuevas estén implementadas y se conozca su estabilidad y cobertura efectiva.
+
+## 3. Infraestructura compartida para pruebas de componentes
+
+### 3.1. Fakes de repositorios
+
+Se prevé disponer de fakes configurables para las interfaces:
+
+- `FakeAuthRepository`
+    
+- `FakePartidasRepository`
+    
+- `FakeEleccionesRepository`
+    
+- `FakeNombresRepository`
+    
+- `FakeInvitacionesRepository`
+    
+
+Cada fake debe permitir, cuando corresponda:
+
+- Definir el resultado de cada método.
+    
+- Provocar errores controlados.
+    
+- Registrar cuántas veces se invocó un método y con qué argumentos.
+    
+- Mantener estado mutable para comprobar cambios.
+    
+- Simular operaciones pendientes o latencia mediante `Completer`.
+    
+- Emitir cambios de autenticación o eventos cuando la interfaz lo permita.
+    
+
+No se añadirá Mockito o Mocktail de entrada. Los fakes manuales son la opción inicial; se reconsiderará una librería de mocks solo si los fakes se vuelven difíciles de mantener o no permiten expresar escenarios necesarios.
+
+
+### 3.2. Inyección de dependencias
+
+Los tests deben poder proporcionar todas las dependencias que utiliza la aplicación.
+
+**Prerrequisito arquitectónico completado:** se ha incorporado `InvitacionesRepository` a `AppDependencies` y se pasa desde el punto de composición a `InicioScreen`.
+
+`AppDependencies.supabase()` crea la implementación Supabase del repositorio de invitaciones. Los tests pueden proporcionar una implementación fake sin inicializar Supabase.
+
+`MiAplicacion` recibe las dependencias mediante su constructor. Para las pruebas controladas se debe montar directamente con dependencias inyectadas, sin ejecutar `main()` ni inicializar el cliente real de Supabase.
+
+Esta modificación está implementada en la rama `tests-componentes`.
+
+
+### 3.3. Aislamiento
+
+En pruebas de componentes:
+
+- No inicializar Supabase si se han inyectado fakes.
+    
+- No usar credenciales reales.
+    
+- No depender de servicios externos.
+    
+- No compartir estado mutable entre tests.
+    
+- Restablecer controladores, suscripciones y recursos al finalizar cada prueba.
+    
+- Controlar explícitamente el reloj cuando una caducidad o fecha afecte al resultado.
+    
+
+## 4. Criterios de calidad para cada prueba
+
+Una prueba solo se considerará válida si cumple estos criterios:
+
+1. **Nombre preciso:** describe el comportamiento que se verifica.
+    
+2. **Escenario reproducible:** deja claras las condiciones iniciales.
+    
+3. **Acción real:** ejecuta la interacción o llamada que activa el comportamiento.
+    
+4. **Resultado observable:** comprueba el estado de interfaz, navegación o resultado funcional esperado.
+    
+5. **Efectos verificados:** comprueba las llamadas al repositorio y sus argumentos cuando sean relevantes.
+    
+6. **Ausencia de efectos indebidos:** verifica que no se ejecutan acciones que debían quedar bloqueadas, canceladas o invalidadas.
+    
+7. **Aislamiento:** no depende de red, orden de ejecución ni estado residual de otros tests.
+    
+8. **Asíncronía controlada:** espera el resultado real de las operaciones y no oculta carreras o errores.
+    
+9. **Valor diagnóstico:** si falla, debe ser razonablemente claro qué comportamiento dejó de cumplirse.
+    
+
+No es suficiente que un test pase porque no hubo excepción, porque se renderizó un widget genérico o porque un fake siempre devolvió un resultado correcto.
+
+## 5. Estados y escenarios que deben considerarse
+
+Según el componente, se evaluarán:
+
+- Estado inicial y renderizado correcto.
+    
+- Estado de carga.
+    
+- Estado vacío o ausencia de resultados.
+    
+- Resultado correcto con datos.
+    
+- Error de repositorio y recuperación/reintento.
+    
+- Entrada vacía, espacios, formato inválido y normalización.
+    
+- Doble pulsación o acción repetida.
+    
+- Cancelación de diálogos y operaciones.
+    
+- Operación pendiente y finalización asíncrona.
+    
+- Cambio de usuario o pérdida de sesión.
+    
+- Permisos insuficientes.
+    
+- Límites de umbrales y casos frontera.
+    
+- Actualizaciones concurrentes o eventos externos.
+    
+
+No todos los escenarios son aplicables a todos los componentes. La selección debe responder al riesgo real del componente.
+
+## 6. Reglas para animaciones, gestos y pruebas visuales
+
+- Evitar `pumpAndSettle()` cuando haya animaciones continuas, controladores que no terminan o procesos que mantienen actividad.
+    
+- Para animaciones, avanzar el tiempo mediante `pump()` con duraciones controladas y comprobar estados intermedios y finales.
+    
+- En gestos, verificar desplazamiento, umbral, dirección, cancelación y número de callbacks.
+    
+- Un gesto cancelado o inferior al umbral no debe ejecutar la acción de negocio.
+    
+- No empezar con una colección masiva de golden tests.
+    
+- Añadir golden tests solo cuando una representación visual estable sea importante y el coste de mantenerlos esté justificado.
+    
+- Priorizar primero el comportamiento funcional y la compatibilidad entre Windows local y CI.
+    
+
+## 7. Calidad del código y puertas de aceptación
+
+Después de cada grupo coherente de cambios, ejecutar en este orden:
+
+```
+dart format lib test
+flutter analyze
+flutter test
+```
+
+Cuando se añadan pruebas E2E, ejecutar también la suite de integración correspondiente con el comando y dispositivo definidos para ese entorno.
+
+Criterios de aceptación de un cambio:
+
+- El formato no introduce diferencias pendientes.
+    
+- `flutter analyze` termina sin incidencias.
+    
+- Las pruebas pertinentes pasan.
+    
+- Las nuevas pruebas fallan si se introduce deliberadamente el defecto que pretenden detectar, cuando sea viable comprobarlo.
+    
+- No se han debilitado ni eliminado aserciones para conseguir un resultado verde.
+    
+- No se han añadido dependencias sin necesidad justificada.
+    
+- No se han incluido secretos ni datos reales.
+    
+
+Si una comprobación falla, detener el avance, identificar la causa y corregirla antes de continuar.
+
+## 8. Estrategia de Supabase para E2E
+
+Se distinguirán claramente dos niveles:
+
+### Nivel controlado
+
+La aplicación se ejecuta con dependencias o servicios controlados para comprobar la navegación y los flujos de interfaz de forma repetible.
+
+Este nivel no demuestra por sí solo que las políticas RLS, las RPC, la persistencia o Realtime funcionen correctamente.
+
+### Nivel backend de pruebas
+
+La aplicación utiliza un proyecto Supabase de staging/pruebas para verificar:
+
+- Autenticación y perfiles en el entorno controlado.
+    
+- Persistencia de partidas y elecciones.
+    
+- Separación de datos entre usuarios.
+    
+- Políticas RLS para propietarios y miembros.
+    
+- Invitaciones y aceptación.
+    
+- RPC de participantes y coincidencias.
+    
+- Eventos Realtime y concurrencia.
+    
+
+Reglas de seguridad:
+
+- No ejecutar pruebas destructivas contra producción.
+    
+- No utilizar cuentas personales como fixtures automatizados.
+    
+- Crear datos de prueba identificables y aislados.
+    
+- Limpiar solo los datos que la propia suite haya creado.
+    
+- No incluir claves privadas, `service_role` ni secretos en el repositorio, logs o documentos.
+    
+- Usar secretos protegidos del entorno de CI cuando sean necesarios.
+    
+- Si no existe un entorno de staging seguro, no ejecutar automáticamente pruebas que creen, modifiquen o borren datos en el proyecto real.
+    
+
+## 9. Integración continua (CI)
+
+La automatización se abordará después de disponer de suites fiables.
+
+La CI debería separar, al menos, estos trabajos:
+
+1. **Análisis estático:** `flutter analyze`.
+    
+2. **Componentes y unitarios:** `flutter test`.
+    
+3. **E2E controlados:** solo cuando el runner y las dependencias estén configurados.
+    
+4. **E2E con Supabase staging:** trabajo separado, con secretos y condiciones de ejecución protegidos.
+    
+5. **Despliegue:** no debe confundirse con la validación de calidad.
+    
+
+El workflow actual de despliegue debe revisarse antes de integrar los nuevos trabajos. La rama y versión de Flutter configuradas en CI deben corresponderse con la estrategia de ramas y el SDK que se decida mantener. No modificar el despliegue como efecto colateral de añadir tests sin comprobar primero su funcionamiento.
+
+
+## 10. Orden de implementación acordado
+
+No abordar todas las suites simultáneamente. El orden es:
+
+1. **Auditoría y preparación:** completada.
+2. **Plan de componentes:** completado y aprobado.
+3. **Implementación de componentes:** completada para los grupos documentados en `docs/catalogo_pruebas_componentes.md`.
+4. **Revisión E2E:** en curso. Contrastar los 24 casos con el código actual, verificar selectores y clasificar las dependencias de cada caso.
+5. **Implementación E2E controlados:** implementar primero los flujos que puedan ejecutarse con repositorios fake y dependencias controladas.
+6. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
+7. **E2E con backend:** automatizar las comprobaciones de persistencia, RLS, RPC y Realtime contra staging.
+8. **Regresión:** seleccionar pruebas críticas existentes y añadir casos para defectos históricos no cubiertos.
+9. **CI:** configurar comandos y workflows, sin comprometer el despliegue existente.
+
+No pasar a una fase posterior si la anterior tiene defectos bloqueantes o decisiones pendientes.
+
+No se utilizará el proyecto Supabase actual para pruebas automatizadas destructivas.
+
+
+## 11. Situación de partida, auditoría y estado actual
+
+### 11.1. Auditoría inicial
+
+La auditoría inicial se realizó sobre la rama `local`, en el commit:
+
+`0873e2f27a5153b86c7afcf60a243e7755a4f9f7`
+
+En aquel momento:
+- Flutter 3.50.2 stable y Dart 3.14.2 en el entorno auditado.
+- `flutter analyze`: sin incidencias.
+- `flutter test --reporter expanded`: 10 tests en `test/suites/auth_y_ciclo_vida_test.dart`.
+- No existía todavía `integration_test/`.
+- No había workflow específico de CI para tests; existía un workflow de despliegue.
+- `AppDependencies` no incluía `InvitacionesRepository`.
+
+La auditoría detectó problemas de validez en la suite antigua:
+
+- Un test llamado como si probara `MiAplicacion` montaba directamente `AccesoScreen`.
+- Un test que pretendía cubrir errores de carga utilizaba fakes que no podían provocar esos errores.
+- Tests etiquetados como contratos de `AuthSupabaseRepository` utilizaban un fake y no el adaptador Supabase real.
+- Una prueba de Google OAuth verificaba un helper de limpieza de URL, no el inicio de sesión real.
+- Supabase se inicializaba en tests que utilizaban fakes, introduciendo una dependencia innecesaria.
+
+Decisión acordada: sustituir la suite antigua cuando las nuevas pruebas cubran de forma demostrable lo que realmente merezca conservarse. No borrar `test/suites/auth_y_ciclo_vida_test.dart` antes de implementar y verificar su cobertura sustitutiva.
+
+### 11.2. Estado actual de la rama de pruebas
+
+Rama de trabajo: `tests-componentes`.
+
+La rama `local` se mantiene intacta.
+
+Último commit verificado:
+`4d9b95b0a9779fe93b32a526a68c1e07dde91fd7`
+
+Se han completado los siguientes trabajos:
+
+**Arquitectura de dependencias**
+- `AppDependencies` incluye `InvitacionesRepository`.
+- `AppDependencies.supabase()` construye su implementación Supabase.
+- `MiAplicacion` pasa el repositorio de invitaciones a `InicioScreen`.
+- Las dependencias pueden inyectarse para probar la aplicación sin inicializar Supabase.
+
+**Fakes de repositorios**
+- `FakeAuthRepository`.
+- `FakePartidasRepository`.
+- `FakeEleccionesRepository`.
+- `FakeNombresRepository`.
+- `FakeInvitacionesRepository`.
+
+Los fakes permiten configurar resultados y errores, registrar llamadas y argumentos, controlar operaciones asíncronas y mantener estado de prueba.
+
+**Pruebas de componentes**
+- `AccesoScreen`: 6 pruebas superadas.
+- `PerfilScreen`: 6 pruebas superadas.
+- `InicioScreen`: 12 pruebas superadas.
+- Total documentado: 24 pruebas de componentes superadas.
+
+El detalle y el estado de cada caso se mantienen en `docs/catalogo_pruebas_componentes.md`.
+
+**Validaciones globales confirmadas por el usuario**
+- `flutter test --reporter expanded`: 66/66 tests superados.
+- `flutter analyze`: sin incidencias.
+- Las pruebas específicas de `InicioScreen`: 12/12 superadas.
+
+### 11.3. Estado de las pruebas E2E
+
+La revisión técnica inicial del plan de 24 casos está en curso.
+
+Se ha confirmado:
+- No existe todavía el directorio `integration_test/`.
+- No se ha implementado la suite E2E.
+- No existe un workflow específico de CI para pruebas.
+- Hay que reforzar los selectores estables (`Key`) en algunos componentes.
+- OAuth real no debe formar parte de una automatización que requiera intervención manual.
+
+El usuario no dispone de un segundo proyecto Supabase para staging.
+
+Decisión:
+- Implementar primero E2E controlados con repositorios fake y dependencias inyectadas.
+- No ejecutar pruebas destructivas contra el proyecto Supabase actual.
+- Dejar las pruebas de backend real pendientes hasta crear un proyecto Supabase independiente para staging.
+
+### 11.4. Situación de la suite antigua
+
+`test/suites/auth_y_ciclo_vida_test.dart` todavía no se ha eliminado ni sustituido.
+
+Antes de retirarla se comparará su cobertura con las nuevas pruebas y se conservarán los comportamientos útiles que todavía no estén protegidos.
+
+La eliminación solo se realizará cuando la sustitución esté demostrada mediante pruebas.
+
+
+## 12. Cómo mantener este documento
+
+Actualizarlo cuando:
+
+- Se apruebe o cambie la estructura de suites.
+    
+- Se incorporen o retiren herramientas de mocking o integración.
+    
+- Cambien los criterios de aceptación.
+    
+- Se complete una fase de la estrategia.
+    
+- Se decida qué pruebas forman parte de regresión.
+    
+- Se configure o modifique la CI.
+    
+- Se detecte un defecto que requiera una nueva protección permanente.
+    
+
+Al actualizarlo:
+
+- Mantener las decisiones históricas relevantes, señalando qué está vigente y qué ha cambiado.
+    
+- No marcar tareas como completadas sin evidencia de ejecución.
+    
+- No afirmar que una prueba valida backend real si se ejecutó con fakes.
+    
+- Mantener sincronizados los nombres y alcances con `plan_de_pruebas_e2e.md` y el documento de estado general.
