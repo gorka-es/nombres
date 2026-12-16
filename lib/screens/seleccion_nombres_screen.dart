@@ -341,9 +341,20 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
     final dx = _desplazamientoActual.dx;
     final dy = _desplazamientoActual.dy;
 
-    // El progreso aumenta según la distancia recorrida.
-    final progresoMeGusta = (dx / 150).clamp(0.0, 1.0).toDouble();
-    final progresoFavorito = (-dy / 150).clamp(0.0, 1.0).toDouble();
+    final pantalla = MediaQuery.sizeOf(context);
+
+    // Los indicadores utilizan el mismo límite que las acciones:
+    // 45 % del ancho para Me gusta y 45 % de la altura para Favorito.
+    final limiteMeGusta = pantalla.width * 0.45;
+    final limiteFavorito = pantalla.height * 0.45;
+
+    final progresoMeGusta = Curves.easeInCubic.transform(
+      (dx / limiteMeGusta).clamp(0.0, 1.0).toDouble(),
+    );
+
+    final progresoFavorito = Curves.easeInCubic.transform(
+      (-dy / limiteFavorito).clamp(0.0, 1.0).toDouble(),
+    );
 
     if (dx > 0 && dx.abs() >= dy.abs()) {
       return IgnorePointer(

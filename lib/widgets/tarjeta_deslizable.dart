@@ -147,7 +147,6 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
     late final DireccionTarjeta direccion;
     late final double distancia;
-    late final double velocidadEje;
 
     if (horizontal) {
       direccion = dx < 0 || (dx == 0 && velocidad.dx < 0)
@@ -155,14 +154,12 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
           : DireccionTarjeta.derecha;
 
       distancia = dx.abs();
-      velocidadEje = velocidad.dx.abs();
     } else {
       direccion = dy < 0 || (dy == 0 && velocidad.dy < 0)
           ? DireccionTarjeta.arriba
           : DireccionTarjeta.abajo;
 
       distancia = dy.abs();
-      velocidadEje = velocidad.dy.abs();
     }
 
     if (!widget.direccionesPermitidas.contains(direccion)) {
@@ -170,16 +167,19 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
       return;
     }
 
-    // El descarte exige recorrer el 45 % del ancho de la pantalla.
-    // No se acepta por velocidad ni por soltar antes de tiempo.
-    if (direccion == DireccionTarjeta.izquierda) {
-      final umbralDescarte = MediaQuery.sizeOf(context).width * 0.45;
+    // Las tres acciones necesitan alcanzar el 45 % de la dimensión
+    // correspondiente de la pantalla. La velocidad no puede saltarse
+    // este límite.
+    final pantalla = MediaQuery.sizeOf(context);
 
-      if (dx > -umbralDescarte) {
-        await _volverAlCentro();
-        return;
-      }
-    } else if (distancia < widget.umbral && velocidadEje < 700) {
+    final umbralAccion = switch (direccion) {
+      DireccionTarjeta.izquierda ||
+      DireccionTarjeta.derecha => pantalla.width * 0.45,
+      DireccionTarjeta.arriba ||
+      DireccionTarjeta.abajo => pantalla.height * 0.45,
+    };
+
+    if (distancia < umbralAccion) {
       await _volverAlCentro();
       return;
     }
