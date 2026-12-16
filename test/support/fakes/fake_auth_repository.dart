@@ -20,6 +20,10 @@ class FakeAuthRepository implements AuthRepository {
   Object? errorGuardarNombrePerfil;
   Object? errorCerrarSesion;
 
+  // Operaciones pendientes configurables.
+  Completer<void>? iniciarSesionConGooglePendiente;
+  Completer<void>? guardarNombrePerfilPendiente;
+
   // Contadores de llamadas.
   int llamadasIniciarSesionConGoogle = 0;
   int llamadasObtenerNombrePerfil = 0;
@@ -46,6 +50,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> iniciarSesionConGoogle() async {
     llamadasIniciarSesionConGoogle++;
 
+    await iniciarSesionConGooglePendiente?.future;
+
     if (errorIniciarSesionConGoogle != null) {
       throw errorIniciarSesionConGoogle!;
     }
@@ -66,6 +72,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> guardarNombrePerfil(String nombre) async {
     llamadasGuardarNombrePerfil++;
     nombresGuardados.add(nombre);
+
+    await guardarNombrePerfilPendiente?.future;
 
     if (errorGuardarNombrePerfil != null) {
       throw errorGuardarNombrePerfil!;
