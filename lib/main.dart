@@ -21,8 +21,8 @@ Future<void> main() async {
 
   final dependencies = AppDependencies.supabase();
 
-  // El catálogo de nombres continúa cargándose desde los CSV incluidos
-  // en la aplicación. Las partidas y elecciones se cargan desde Supabase.
+  // El catálogo de nombres, las partidas y las elecciones
+  // se cargan desde Supabase.
   await dependencies.nombres.cargarNombres();
 
   runApp(MiAplicacion(dependencies: dependencies));

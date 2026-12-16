@@ -61,9 +61,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  assets:
-    - assets/data/eoda_nombres_m.csv
-    - assets/data/eoda_nombres_f.csv
+
 
   # To add assets to your application, add an assets section, like this:
   # assets:

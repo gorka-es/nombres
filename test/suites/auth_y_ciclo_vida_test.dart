@@ -11,10 +11,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:nombres/models/eleccion_compartida.dart';
 import 'package:nombres/models/eleccion_nombre.dart';
 import 'package:nombres/models/partida.dart';
-import 'package:nombres/data/local/nombres_local_repository.dart';
 import 'package:nombres/repositories/elecciones_repository.dart';
 import 'package:nombres/repositories/partidas_repository.dart';
 import 'package:flutter/services.dart';
+import 'package:nombres/models/nombre.dart';
+import 'package:nombres/repositories/nombres_repository.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final StreamController<void> _cambiosController =
@@ -212,6 +213,23 @@ class _FakeEleccionesRepository implements EleccionesRepository {
   }) async {}
 }
 
+class _FakeNombresRepository implements NombresRepository {
+  @override
+  Future<void> cargarNombres() async {}
+
+  @override
+  Future<List<Nombre>> obtenerMasculinos() async => [];
+
+  @override
+  Future<List<Nombre>> obtenerFemeninos() async => [];
+
+  @override
+  Future<bool> estanCargados() async => true;
+
+  @override
+  Future<List<Nombre>> obtenerUnisex() async => [];
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -227,7 +245,7 @@ void main() {
       dependencies = AppDependencies(
         partidas: _FakePartidasRepository(),
         elecciones: _FakeEleccionesRepository(),
-        nombres: NombresLocalRepository(),
+        nombres: _FakeNombresRepository(),
         auth: authRepo,
       );
     });

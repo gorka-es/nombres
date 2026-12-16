@@ -1,9 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'data/local/nombres_local_repository.dart';
 import 'data/supabase/auth_supabase_repository.dart';
 import 'data/supabase/elecciones_supabase_repository.dart';
 import 'data/supabase/invitaciones_supabase_repository.dart';
+import 'data/supabase/nombres_supabase_repository.dart';
 import 'data/supabase/partidas_supabase_repository.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/elecciones_repository.dart';
@@ -38,7 +38,7 @@ class AppDependencies {
         supabase: supabase,
         partidasRepository: partidasRepository,
       ),
-      nombres: NombresLocalRepository(),
+      nombres: NombresSupabaseRepository(supabase: supabase),
       auth: authRepository ?? AuthSupabaseRepository(supabase),
       invitaciones: InvitacionesSupabaseRepository(supabase: supabase),
     );
