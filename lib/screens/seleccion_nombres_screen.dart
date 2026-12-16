@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../models/nombre.dart';
@@ -11,8 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/tarjeta_nombre.dart';
 import '../widgets/tarjeta_deslizable.dart';
 import 'nombres_guardados_screen.dart';
-
-enum _TipoAnimacion { meGusta, favorito }
 
 class SeleccionNombresScreen extends StatefulWidget {
   final Partida partida;
@@ -30,8 +26,7 @@ class SeleccionNombresScreen extends StatefulWidget {
   State<SeleccionNombresScreen> createState() => _SeleccionNombresScreenState();
 }
 
-class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
-    with SingleTickerProviderStateMixin {
+class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
   List<Nombre> _baraja = [];
   final List<Nombre> _repeticion = [];
   final Map<String, EstadoEleccion?> _estados = {};
@@ -42,33 +37,26 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
 
   final GlobalKey _tarjetaCapturaKey = GlobalKey();
 
-  late final AnimationController _animacionController;
-  _TipoAnimacion? _tipoAnimacion;
+  // Desplazamiento actual de la tarjeta mientras se arrastra.
+  Offset _desplazamientoActual = Offset.zero;
 
   @override
   void initState() {
     super.initState();
-
-    _animacionController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-
-    _animacionController.addStatusListener((estado) {
-      if (estado == AnimationStatus.completed && mounted) {
-        setState(() {
-          _tipoAnimacion = null;
-        });
-      }
-    });
-
     _cargarBaraja();
   }
 
   @override
   void dispose() {
-    _animacionController.dispose();
     super.dispose();
+  }
+
+  void _alActualizarDeslizamiento(Offset desplazamiento) {
+    if (!mounted) return;
+
+    setState(() {
+      _desplazamientoActual = desplazamiento;
+    });
   }
 
   Future<void> _abrirNombresGuardados() async {
@@ -129,7 +117,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
         }
       }
 
-      disponibles.shuffle(Random());
+      disponibles.shuffle();
 
       if (!mounted) return;
 
@@ -148,24 +136,6 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No se han podido cargar los nombres.')),
       );
-    }
-  }
-
-  void _mostrarAnimacion(_TipoAnimacion tipo) {
-    if (!mounted) return;
-
-    setState(() {
-      _tipoAnimacion = tipo;
-    });
-
-    _animacionController.forward(from: 0);
-  }
-
-  void _alIniciarDeslizamiento(DireccionTarjeta direccion) {
-    if (direccion == DireccionTarjeta.derecha) {
-      _mostrarAnimacion(_TipoAnimacion.meGusta);
-    } else if (direccion == DireccionTarjeta.arriba) {
-      _mostrarAnimacion(_TipoAnimacion.favorito);
     }
   }
 
@@ -211,6 +181,8 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
         _estados[nombre.id] = estadoGuardado;
         _baraja.removeAt(0);
 
+        _desplazamientoActual = Offset.zero;
+
         if (!_segundaVuelta && estado != EstadoEleccion.descartado) {
           _repeticion.add(nombre);
         }
@@ -230,7 +202,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
     } catch (e) {
       if (!mounted) return false;
 
-      _tipoAnimacion = null;
+      _desplazamientoActual = Offset.zero;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No se ha podido guardar tu elección.')),
@@ -275,20 +247,18 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
     final nombreActual = _baraja.first;
 
     return SafeArea(
-      child: Stack(
+      child: Column(
         children: [
-          Column(
-            children: [
-              const SizedBox(height: 12),
-              _construirCabecera(),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-                  child: Center(
-                    child: TarjetaDeslizable(
+          const SizedBox(height: 12),
+          _construirCabecera(),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Center(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    TarjetaDeslizable(
                       key: ValueKey(nombreActual.id),
                       itemId: nombreActual.id,
                       direccionesPermitidas: const {
@@ -296,7 +266,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
                         DireccionTarjeta.derecha,
                         DireccionTarjeta.arriba,
                       },
-                      onSwipeStart: _alIniciarDeslizamiento,
+                      onDragUpdate: _alActualizarDeslizamiento,
                       onSwipe: _alDeslizar,
                       tarjetaCaptureKey: _tarjetaCapturaKey,
                       child: TarjetaNombre(
@@ -306,15 +276,14 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
                         captureKey: _tarjetaCapturaKey,
                       ),
                     ),
-                  ),
+                    Positioned.fill(child: _construirIndicadorArrastre()),
+                  ],
                 ),
               ),
-              _construirIndicaciones(),
-              const SizedBox(height: 18),
-            ],
+            ),
           ),
-          if (_tipoAnimacion != null)
-            Positioned.fill(child: _construirAnimacion()),
+          _construirIndicaciones(),
+          const SizedBox(height: 18),
         ],
       ),
     );
@@ -368,75 +337,65 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen>
     );
   }
 
-  Widget _construirAnimacion() {
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _animacionController,
-        builder: (context, child) {
-          final progreso = Curves.easeOutCubic.transform(
-            _animacionController.value,
-          );
+  Widget _construirIndicadorArrastre() {
+    final dx = _desplazamientoActual.dx;
+    final dy = _desplazamientoActual.dy;
 
-          if (_tipoAnimacion == _TipoAnimacion.meGusta) {
-            final entrada = Curves.easeOutBack.transform(progreso);
+    // El progreso aumenta según la distancia recorrida.
+    final progresoMeGusta = (dx / 150).clamp(0.0, 1.0).toDouble();
+    final progresoFavorito = (-dy / 150).clamp(0.0, 1.0).toDouble();
 
-            return Center(
-              child: Opacity(
-                opacity: progreso < 0.15
-                    ? progreso / 0.15
-                    : (1 - progreso).clamp(0.0, 1.0),
-                child: Transform.translate(
-                  offset: Offset(180 * (1 - entrada), 0),
-                  child: Transform.scale(
-                    scale: 0.45 + (entrada * 0.65),
-                    child: const Icon(
-                      Icons.favorite_rounded,
-                      size: 112,
-                      color: Color(0xFFD65B61),
-                      shadows: [
-                        Shadow(
-                          color: Color(0x55D65B61),
-                          blurRadius: 28,
-                          offset: Offset(0, 5),
-                        ),
-                      ],
-                    ),
+    if (dx > 0 && dx.abs() >= dy.abs()) {
+      return IgnorePointer(
+        child: Center(
+          child: Opacity(
+            opacity: progresoMeGusta,
+            child: Transform.scale(
+              scale: 0.65 + progresoMeGusta * 0.35,
+              child: const Icon(
+                Icons.favorite_rounded,
+                size: 112,
+                color: Color(0xFFD65B61),
+                shadows: [
+                  Shadow(
+                    color: Color(0x55D65B61),
+                    blurRadius: 28,
+                    offset: Offset(0, 5),
                   ),
-                ),
-              ),
-            );
-          }
-
-          final entrada = Curves.bounceOut.transform(progreso);
-
-          return Center(
-            child: Opacity(
-              opacity: progreso < 0.12
-                  ? progreso / 0.12
-                  : (1 - progreso).clamp(0.0, 1.0),
-              child: Transform.translate(
-                offset: Offset(0, -260 * (1 - entrada)),
-                child: Transform.scale(
-                  scale: 0.55 + (entrada * 0.5),
-                  child: const Icon(
-                    Icons.star_rounded,
-                    size: 124,
-                    color: Color(0xFFD4A63F),
-                    shadows: [
-                      Shadow(
-                        color: Color(0x66D4A63F),
-                        blurRadius: 30,
-                        offset: Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
-          );
-        },
-      ),
-    );
+          ),
+        ),
+      );
+    }
+
+    if (dy < 0 && dy.abs() > dx.abs()) {
+      return IgnorePointer(
+        child: Center(
+          child: Opacity(
+            opacity: progresoFavorito,
+            child: Transform.scale(
+              scale: 0.65 + progresoFavorito * 0.35,
+              child: const Icon(
+                Icons.star_rounded,
+                size: 124,
+                color: Color(0xFFD4A63F),
+                shadows: [
+                  Shadow(
+                    color: Color(0x66D4A63F),
+                    blurRadius: 30,
+                    offset: Offset(0, 5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.expand();
   }
 
   Widget _construirIndicaciones() {

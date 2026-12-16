@@ -14,6 +14,7 @@ class TarjetaDeslizable extends StatefulWidget {
   final Set<DireccionTarjeta> direccionesPermitidas;
   final AccionDeslizamiento onSwipe;
   final ValueChanged<DireccionTarjeta>? onSwipeStart;
+  final ValueChanged<Offset>? onDragUpdate;
   final double umbral;
   final GlobalKey? tarjetaCaptureKey;
 
@@ -24,6 +25,7 @@ class TarjetaDeslizable extends StatefulWidget {
     required this.onSwipe,
     required this.direccionesPermitidas,
     this.onSwipeStart,
+    this.onDragUpdate,
     this.umbral = 70,
     this.tarjetaCaptureKey,
   });
@@ -97,6 +99,9 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
     setState(() {
       _desplazamiento += detalles.delta;
     });
+
+    // Comunicamos el desplazamiento para actualizar los indicadores.
+    widget.onDragUpdate?.call(_desplazamiento);
   }
 
   Future<void> _alSoltar(DragEndDetails detalles) async {
@@ -156,7 +161,6 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
     if (key == null) return false;
 
-    // Leer el contexto antes del await.
     if (!mounted) return false;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
 
@@ -199,7 +203,6 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
     widget.onSwipeStart?.call(direccion);
 
-    // Al descartar hacia la izquierda, rompemos visualmente la tarjeta.
     if (direccion == DireccionTarjeta.izquierda) {
       final capturada = await _capturarTarjeta();
 
@@ -239,6 +242,8 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
       _animacionDesplazamiento = null;
       _procesando = false;
     });
+
+    widget.onDragUpdate?.call(Offset.zero);
 
     _controller.reset();
   }
@@ -292,6 +297,8 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
     setState(() {
       _procesando = false;
     });
+
+    widget.onDragUpdate?.call(Offset.zero);
   }
 
   Future<void> _animarHasta(Offset destino) async {
@@ -458,7 +465,6 @@ class _TarjetaFragmentadaPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Pequeño desvanecimiento al terminar la rotura.
     if (progreso > 0.65) {
       final opacidad = 1 - ((progreso - 0.65) / 0.35);
 
