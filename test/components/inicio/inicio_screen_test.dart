@@ -145,7 +145,7 @@ void main() {
       expect(find.text('Compartida · Nombres masculino'), findsOneWidget);
     });
 
-    testWidgets('INI-005 no ofrece compartir una partida ajena', (
+    testWidgets('INI-005 no ofrece eliminar ni compartir una partida ajena', (
       tester,
     ) async {
       partidasRepository.agregarPartida(
@@ -157,6 +157,13 @@ void main() {
       expect(find.text('Partida compartida'), findsOneWidget);
       expect(find.text('Compartida · Nombres masculino'), findsOneWidget);
       expect(find.byTooltip('Compartir partida'), findsNothing);
+
+      // Intentamos deslizar la tarjeta para comprobar que tampoco
+      // aparece la acción de eliminar.
+      await tester.drag(find.text('Partida compartida'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Eliminar'), findsNothing);
     });
 
     testWidgets('INI-006 abre la pantalla de selección de la partida', (

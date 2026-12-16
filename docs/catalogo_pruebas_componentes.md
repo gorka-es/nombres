@@ -132,7 +132,6 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Área | Componente | Archivo de test previsto | Estado |
 |---|---|---|---|
-| Inicio | InicioScreen | `test/components/inicio/inicio_screen_test.dart` | Superado |
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Pendiente |
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Pendiente |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Pendiente |
