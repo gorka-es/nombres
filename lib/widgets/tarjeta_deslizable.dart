@@ -48,6 +48,7 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
   bool _procesando = false;
   bool _capturandoFractura = false;
+  bool _capturaEnCurso = false;
 
   @override
   void initState() {
@@ -81,6 +82,7 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
       _animacionDesplazamiento = null;
       _desplazamiento = Offset.zero;
       _capturandoFractura = false;
+      _capturaEnCurso = false;
       _procesando = false;
     }
   }
@@ -100,8 +102,24 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
       _desplazamiento += detalles.delta;
     });
 
-    // Comunicamos el desplazamiento para actualizar los indicadores.
     widget.onDragUpdate?.call(_desplazamiento);
+
+    // Preparamos la captura al comenzar a arrastrar hacia la izquierda.
+    if (_desplazamiento.dx < 0 && _imagenTarjeta == null && !_capturaEnCurso) {
+      _prepararFractura();
+    }
+  }
+
+  Future<void> _prepararFractura() async {
+    if (_capturaEnCurso || _imagenTarjeta != null) return;
+
+    _capturaEnCurso = true;
+
+    try {
+      await _capturarTarjeta();
+    } finally {
+      _capturaEnCurso = false;
+    }
   }
 
   Future<void> _alSoltar(DragEndDetails detalles) async {
@@ -147,8 +165,21 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
       velocidadEje = velocidad.dy.abs();
     }
 
-    if (!widget.direccionesPermitidas.contains(direccion) ||
-        (distancia < widget.umbral && velocidadEje < 700)) {
+    if (!widget.direccionesPermitidas.contains(direccion)) {
+      await _volverAlCentro();
+      return;
+    }
+
+    // El descarte exige recorrer el 45 % del ancho de la pantalla.
+    // No se acepta por velocidad ni por soltar antes de tiempo.
+    if (direccion == DireccionTarjeta.izquierda) {
+      final umbralDescarte = MediaQuery.sizeOf(context).width * 0.45;
+
+      if (dx > -umbralDescarte) {
+        await _volverAlCentro();
+        return;
+      }
+    } else if (distancia < widget.umbral && velocidadEje < 700) {
       await _volverAlCentro();
       return;
     }
@@ -162,6 +193,7 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
     if (key == null) return false;
 
     if (!mounted) return false;
+
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
 
     try {
@@ -177,7 +209,10 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
       final imagen = await renderObject.toImage(pixelRatio: pixelRatio);
 
-      if (!mounted) {
+      if (!mounted ||
+          _desplazamiento.dx >= 0 ||
+          _animacionDesplazamiento != null ||
+          _procesando) {
         imagen.dispose();
         return false;
       }
@@ -203,17 +238,9 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
 
     widget.onSwipeStart?.call(direccion);
 
-    if (direccion == DireccionTarjeta.izquierda) {
-      final capturada = await _capturarTarjeta();
-
-      if (mounted && capturada) {
-        await _fracturaController.forward(from: 0);
-      } else if (mounted) {
-        await _animarSalida(direccion);
-      }
-    } else {
-      await _animarSalida(direccion);
-    }
+    // La fragmentación ya se ha mostrado progresivamente durante
+    // el arrastre. Ahora terminamos la salida de la tarjeta.
+    await _animarSalida(direccion);
 
     if (!mounted) return;
 
@@ -352,6 +379,11 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
             final mostrarFragmentos =
                 _imagenTarjeta != null && _capturandoFractura;
 
+            final progresoFractura =
+                (-desplazamiento.dx / (MediaQuery.sizeOf(context).width * 0.45))
+                    .clamp(0.0, 1.0)
+                    .toDouble();
+
             return Stack(
               alignment: Alignment.center,
               children: [
@@ -363,14 +395,20 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
                   ),
                 ),
                 if (mostrarFragmentos)
-                  SizedBox(
-                    width: _imagenTarjeta!.width / _pixelRatio,
-                    height: _imagenTarjeta!.height / _pixelRatio,
-                    child: CustomPaint(
-                      painter: _TarjetaFragmentadaPainter(
-                        imagen: _imagenTarjeta!,
-                        progreso: _fracturaController.value,
-                        pixelRatio: _pixelRatio,
+                  Transform.translate(
+                    offset: desplazamiento,
+                    child: Transform.rotate(
+                      angle: rotacion,
+                      child: SizedBox(
+                        width: _imagenTarjeta!.width / _pixelRatio,
+                        height: _imagenTarjeta!.height / _pixelRatio,
+                        child: CustomPaint(
+                          painter: _TarjetaFragmentadaPainter(
+                            imagen: _imagenTarjeta!,
+                            progreso: progresoFractura,
+                            pixelRatio: _pixelRatio,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -436,6 +474,7 @@ class _TarjetaFragmentadaPainter extends CustomPainter {
       final anguloMedio = angulo1 + paso / 2;
 
       final distancia = 35 + (i % 5) * 13;
+
       final desplazamiento = Offset(
         math.cos(anguloMedio) * distancia * progresoSuave,
         math.sin(anguloMedio) * distancia * progresoSuave,
