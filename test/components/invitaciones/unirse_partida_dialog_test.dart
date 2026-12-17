@@ -4,6 +4,8 @@ import 'package:nombres/screens/unirse_partida_dialog.dart';
 
 import '../../support/fakes/fake_invitaciones_repository.dart';
 
+import 'dart:async';
+
 void main() {
   group('UnirsePartidaDialog', () {
     late FakeInvitacionesRepository invitacionesRepository;
@@ -267,6 +269,77 @@ void main() {
         invitacionesRepository.ultimoCodigoAceptado,
         'WXYZ1234ABCD5678EFGH',
       );
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
+
+    testWidgets('UNR-005 bloquea nuevos envíos mientras procesa', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.aceptarInvitacionPendiente = Completer<void>();
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pump();
+
+      // La petición sigue pendiente y solo debe haberse iniciado una vez.
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+
+      // El campo queda deshabilitado.
+      final campo = tester.widget<TextField>(
+        find.byKey(const ValueKey('unirse_codigo')),
+      );
+      expect(campo.enabled, isFalse);
+
+      // El botón queda deshabilitado y muestra el indicador de carga.
+      final boton = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('unirse_confirmar')),
+      );
+      expect(boton.onPressed, isNull);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Finalizamos la operación pendiente.
+      invitacionesRepository.aceptarInvitacionPendiente!.complete();
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
