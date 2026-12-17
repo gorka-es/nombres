@@ -168,12 +168,16 @@ Se distinguen dos niveles:
 - No se ejecutarán contra el proyecto Supabase utilizado por la aplicación en producción.
 
 Estado actual:
-- El plan contiene 24 casos E2E y su revisión funcional frente al código de la rama `tests-componentes` está completada.
-- Se han ajustado seis casos para reflejar el comportamiento real y documentar las carencias detectadas.
-- E2E-10 requiere implementar tratamiento de errores y reintento en la carga de partidas.
-- E2E-23 contempla el caso en que `InvitacionesRepository` no está disponible; queda pendiente completar la validación del flujo con dependencias disponibles.
-- No existe todavía una suite E2E implementada en `integration_test/`.
-- No existe todavía un proyecto Supabase de staging.
+- El plan contiene 24 casos E2E revisados técnicamente y clasificados según sus dependencias.
+- Los 24 casos admiten una ejecución controlada mediante repositorios fake.
+- E2E-10 está bloqueado hasta implementar el tratamiento de errores y reintento en InicioScreen.
+- E2E-14, E2E-19 y E2E-21 a E2E-24 requieren validación complementaria con Supabase staging.
+- E2E-14, E2E-19, E2E-23 y E2E-24 necesitan dos usuarios para validar los comportamientos reales correspondientes.
+- Las dependencias RPC y Realtime están identificadas en el plan E2E.
+- Existen fakes reutilizables para los cinco repositorios principales.
+- No existe todavía una suite integration_test ni está declarada su dependencia en pubspec.yaml.
+
+La clasificación detallada y los requisitos de cada caso se mantienen en plan_de_pruebas_e2e.md.
 
 Por tanto:
 - El siguiente trabajo es completar la clasificación de dependencias y los selectores necesarios para cada caso.
