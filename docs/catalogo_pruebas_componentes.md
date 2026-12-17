@@ -3,8 +3,8 @@
 
 **Proyecto:** Aplicación elección nombre  
 **Rama de trabajo:** `tests-componentes`  
-**Última actualización:** 16/12/2026  
-**Estado:** En elaboración
+**Última actualización:** 17/12/2026  
+**Estado:** Actualizado
 
 ---
 
@@ -93,24 +93,81 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 
 **Archivo:** `test/components/inicio/inicio_screen_test.dart`
 
-**Objetivo:** comprobar la carga y gestión de partidas, la navegación y las acciones de sesión desde la pantalla principal.
+**Objetivo:** comprobar la carga y gestión de partidas, navegación, creación, acciones de sesión, invitaciones y unión a partidas desde la pantalla principal.
 
 | ID | Escenario | Acción | Resultado esperado | Estado |
 |---|---|---|---|---|
-| INI-001 | Lista vacía | Abrir InicioScreen sin partidas. | Se muestra el mensaje de bienvenida a la primera partida y el contador indica 0 partidas. | Superada |
+| INI-001 | Lista vacía | Abrir InicioScreen sin partidas. | Se muestra el mensaje de bienvenida y el contador indica 0 partidas. | Superada |
 | INI-002 | Una partida | Cargar una partida. | Se muestra la partida y el contador indica 1 partida. | Superada |
-| INI-003 | Varias partidas | Cargar varias partidas. | Se muestran todas y el contador indica el número correcto de partidas. | Superada |
+| INI-003 | Varias partidas | Cargar varias partidas. | Se muestran todas y el contador indica el número correcto. | Superada |
 | INI-004 | Partidas propias y compartidas | Cargar partidas con distintos creadores. | Se identifica correctamente cada partida como propia o compartida. | Superada |
 | INI-005 | Acciones de partidas compartidas | Mostrar una partida cuyo creador es otro usuario. | No se ofrecen las acciones de eliminar ni compartir. | Superada |
-| INI-006 | Abrir partida | Pulsar una tarjeta de partida. | Se navega a la pantalla de selección correspondiente a esa partida. | Superada |
+| INI-006 | Abrir partida | Pulsar una tarjeta de partida. | Se navega a la pantalla de selección correspondiente. | Superada |
 | INI-007 | Cancelar eliminación | Iniciar la eliminación y pulsar «Cancelar». | La partida permanece y no se llama al repositorio para eliminarla. | Superada |
-| INI-008 | Confirmar eliminación | Iniciar la eliminación y confirmar. | Se llama al repositorio y se actualiza la lista de partidas. | Superada |
+| INI-008 | Confirmar eliminación | Iniciar la eliminación y confirmar. | Se llama al repositorio y se actualiza la lista. | Superada |
 | INI-009 | Cancelar cierre de sesión | Pulsar cerrar sesión y cancelar. | No se llama al repositorio de autenticación. | Superada |
 | INI-010 | Confirmar cierre de sesión | Confirmar el cierre. | Se llama al método de cierre de sesión del repositorio. | Superada |
-| INI-011 | Error al cerrar sesión | Provocar un error en el repositorio. | Se muestra el aviso de error y se recupera el botón de cierre de sesión. | Superada |
-| INI-012 | Crear partida | Elegir género, opción Unisex y nombre. | Se crea la partida con los argumentos correctos, se actualiza la lista y se abre su pantalla de selección. | Superada |
+| INI-011 | Error al cerrar sesión | Provocar un error en el repositorio. | Se muestra el aviso de error y se recupera el botón. | Superada |
+| INI-012 | Crear partida personalizada | Elegir género, opción Unisex y nombre. | Se crea la partida con los argumentos correctos y se abre su pantalla de selección. | Superada |
+| INI-013 | Cancelar selección de género | Abrir nueva partida y volver atrás desde la selección de género. | No se crea ninguna partida. | Superada |
+| INI-014 | Cancelar diálogo Unisex | Seleccionar género y cerrar el diálogo Unisex sin elegir opción. | No se crea ninguna partida. | Superada |
+| INI-015 | Crear sin Unisex | Elegir «No, gracias» y proporcionar un nombre. | Se crea la partida con `incluirUnisex == false`. | Superada |
+| INI-016 | Nombre automático | Elegir la opción de nombre automático. | Se crea la partida enviando el nombre vacío al repositorio. | Superada |
+| INI-017 | Compartir partida propia | Pulsar compartir en una partida propia. | Se abre el diálogo y se carga la invitación correspondiente a esa partida. | Superada |
+| INI-018 | Sin repositorio de invitaciones | Abrir InicioScreen sin `InvitacionesRepository`. | El botón «Unirme a una partida» aparece deshabilitado. | Superada |
+| INI-019 | Usuario no autenticado | Intentar unirse con repositorio disponible pero sin `usuarioId`. | Se muestra el mensaje de error y no se abre el diálogo ni se acepta ninguna invitación. | Superada |
+| INI-020 | Aceptación correcta de invitación | Introducir un código válido y aceptar desde InicioScreen. | Se normaliza el código, se recargan partidas y elecciones, se actualiza la lista y se muestra el nombre de la partida. | Superada |
 
-**Resultado actual:** 12 pruebas superadas de 12.
+**Resultado actual:** 20 pruebas superadas de 20.
+
+---
+
+### 3.4. InvitacionPartidaDialog
+
+**Archivo:** `test/components/invitaciones/invitacion_partida_dialog_test.dart`
+
+**Objetivo:** comprobar la consulta, visualización, regeneración, revocación y copia de códigos de invitación.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| INV-001 | Invitación activa | Abrir el diálogo con una invitación activa. | Se muestra el código, la caducidad y las opciones de copiar y revocar. | Superada |
+| INV-002 | Error al cargar | Provocar un error al consultar la invitación. | Se muestra el mensaje de error y la opción de generar un nuevo código. | Superada |
+| INV-003 | Regenerar invitación caducada | Abrir una invitación caducada y pulsar «Nuevo código». | Se genera y muestra una nueva invitación activa. | Superada |
+| INV-004 | Error al regenerar | Provocar un error durante la regeneración. | Se muestra el mensaje de error y no se presenta una invitación activa inexistente. | Superada |
+| INV-005 | Revocar invitación | Confirmar la revocación de una invitación activa. | Se revoca la invitación y aparece la opción de generar un nuevo código. | Superada |
+| INV-006 | Cancelar revocación | Abrir la confirmación y cancelarla. | No se llama al repositorio y la invitación continúa activa. | Superada |
+| INV-007 | Error al revocar | Provocar un error durante la revocación y confirmar. | Se muestra el error y la invitación permanece activa. | Superada |
+| INV-008 | Copiar código | Pulsar «Copiar». | Se envía el código al portapapeles mediante el canal de plataforma y se muestra «Código copiado». | Superada |
+
+**Resultado actual:** 8 pruebas superadas de 8.
+
+---
+
+### 3.5. UnirsePartidaDialog
+
+**Archivo:** `test/components/invitaciones/unirse_partida_dialog_test.dart`
+
+**Objetivo:** comprobar la validación del código, aceptación de invitaciones, estados de carga, errores, reintentos y cancelación.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| UNR-001 | Aceptación correcta | Introducir un código válido y confirmar. | Se normaliza el código, se invoca el repositorio y se devuelve el UUID de la partida. | Superada |
+| UNR-002 | Código de longitud incorrecta | Introducir un código que no tenga 20 caracteres. | Se muestra el error de longitud y no se llama al repositorio. | Superada |
+| UNR-003 | Error de aceptación | Provocar un error en el repositorio. | Se muestra el mensaje de error y el diálogo permanece abierto. | Superada |
+| UNR-004 | Reintento después de error | Provocar un primer error y después aceptar correctamente. | Se permite reintentar y el diálogo se cierra tras el éxito. | Superada |
+| UNR-005 | Estado de procesamiento | Mantener pendiente la aceptación. | Se muestra el indicador de carga y se deshabilita el campo y el botón. | Superada |
+| UNR-006 | Cancelar unión | Pulsar «Cancelar». | Se cierra el diálogo sin llamar al repositorio. | Superada |
+| UNR-007 | Código vacío | Confirmar sin introducir código. | Se muestra el error de longitud y no se llama al repositorio. | Superada |
+| UNR-008 | Envío mediante teclado | Confirmar mediante la acción de teclado «done». | Se ejecuta la aceptación y se normaliza el código. | Superada |
+| UNR-009 | Cancelación durante procesamiento | Intentar cancelar mientras la aceptación está pendiente. | El botón Cancelar permanece deshabilitado durante el procesamiento. | Superada |
+| UNR-010 | Corregir error de validación | Corregir un código que previamente no superó la validación. | Desaparece el error y se permite aceptar el nuevo código. | Superada |
+| UNR-011 | Conservar código tras error | Provocar un error del repositorio. | El código introducido permanece y se permite volver a intentarlo. | Superada |
+| UNR-012 | Longitud máxima | Introducir más de 20 caracteres. | El campo limita la entrada a 20 caracteres. | Superada |
+| UNR-013 | Configuración del campo | Inspeccionar las propiedades del campo de código. | Longitud máxima 20, mayúsculas y autocorrección y sugerencias desactivadas. | Superada |
+| UNR-014 | Espacios exteriores | Introducir un código con espacios exteriores. | Se recortan los espacios antes de validar; el código resultante debe cumplir la longitud exigida. | Superada |
+| UNR-015 | Desmontaje durante aceptación | Cerrar el diálogo mientras la aceptación está pendiente. | La operación termina sin provocar errores por actualizar un widget desmontado. | Superada |
+
+**Resultado actual:** 15 pruebas superadas de 15.
 
 
 ## 4. Resumen de cobertura
@@ -119,10 +176,14 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 |---|---:|---:|---:|
 | AccesoScreen | 6 | 6 | 0 |
 | PerfilScreen | 6 | 6 | 0 |
-| InicioScreen | 12 | 12 | 0 |
-| **Total** | **24** | **24** | **0** |
+| InicioScreen | 20 | 20 | 0 |
+| InvitacionPartidaDialog | 8 | 8 | 0 |
+| UnirsePartidaDialog | 15 | 15 | 0 |
+| **Total** | **55** | **55** | **0** |
 
-Este resumen se actualizará conforme se implementen y ejecuten nuevas pruebas.
+El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios falsos.
+
+Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
 ---
 
@@ -137,8 +198,6 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Pendiente |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Pendiente |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Pendiente |
-| Invitaciones | InvitacionPartidaDialog | `test/components/invitaciones/invitacion_partida_dialog_test.dart` | Pendiente |
-| Invitaciones | UnirsePartidaDialog | `test/components/invitaciones/unirse_partida_dialog_test.dart` | Pendiente |
 | Widgets | TarjetaNombre | `test/components/widgets/tarjeta_nombre_test.dart` | Pendiente |
 | Widgets | TarjetaNombreReverso | `test/components/widgets/tarjeta_nombre_reverso_test.dart` | Pendiente |
 | Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Pendiente |
@@ -166,6 +225,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 17/12/2026 | Se completa el bloque de InicioScreen con INI-013 a INI-020. Se documentan INV-001 a INV-008 y UNR-001 a UNR-015. El catálogo alcanza 55 pruebas de componentes superadas: Acceso (6), Perfil (6), Inicio (20), Invitaciones (8) y Unirse a partida (15). Tras INI-020, el usuario confirma `flutter test` y `flutter analyze` sin errores. |
 | 16/12/2026 | Se validan las 12 pruebas de InicioScreen (INI-001 a INI-012). Las 24 pruebas de componentes definidas están superadas. La suite global alcanza 66/66 pruebas superadas y `flutter analyze` finaliza sin avisos. |
 | 16/12/2026 | Se validan las 6 pruebas de PerfilScreen. Las 12 pruebas de AccesoScreen y PerfilScreen están superadas. |
 | 16/12/2026 | Creación del catálogo. Incorporación de los casos de AccesoScreen y PerfilScreen. |

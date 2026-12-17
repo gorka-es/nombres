@@ -79,6 +79,10 @@ Estas indicaciones son importantes para continuar el desarrollo:
 - Consultar el código actual del repositorio GitHub antes de proponer cambios que dependan de su implementación.
 - No solicitar al usuario que pegue todos los archivos del proyecto. Consultar los archivos concretos que sean necesarios en la rama de trabajo.
 - El usuario trabaja en Windows y no dispone de Mac.
+- El alcance actual de pruebas automatizadas se limita a Flutter Web y `flutter_test`/`testWidgets`, ejecutados mediante `flutter test` desde Windows.
+- Chrome es el navegador objetivo para validar la aplicación web.
+- No se utilizará `integration_test` para automatizar pruebas en Chrome, aunque la dependencia esté declarada actualmente en `pubspec.yaml`.
+- Las pruebas Android e iOS quedan fuera del alcance actual.
 - Cuando haya que modificar un archivo, proporcionar la ruta exacta y el contenido completo actualizado para que el usuario lo cree o sustituya manualmente.
 - El asistente no debe modificar ni subir archivos directamente a GitHub. El usuario crea los archivos, ejecuta las pruebas y realiza los commits y pushes.
 - Dar instrucciones concretas, ordenadas y paso a paso.
@@ -266,93 +270,95 @@ La estrategia de calidad y pruebas está documentada en:
 
 ### Pruebas de componentes
 
-Se ha completado la implementación de las pruebas de componentes correspondientes a los grupos documentados en el catálogo.
+Se ha completado la implementación de los grupos de componentes actualmente documentados en el catálogo.
 
-Estado registrado:
-- 66/66 tests superados en la última validación global confirmada.
-- `flutter analyze` sin incidencias en esa validación.
-- Pruebas de `AccesoScreen`, `PerfilScreen` e `InicioScreen` implementadas.
-- Fakes de los repositorios preparados para aislar las dependencias.
+Estado:
 
-La cifra de tests debe actualizarse cuando se realice una nueva ejecución global. No debe interpretarse como una garantía de que el número siga siendo el mismo después de nuevos cambios.
+- AccesoScreen: 6 pruebas superadas.
+- PerfilScreen: 6 pruebas superadas.
+- InicioScreen: 20 pruebas superadas.
+- InvitacionPartidaDialog: 8 pruebas superadas.
+- UnirsePartidaDialog: 15 pruebas superadas.
+- Total: 55 pruebas de componentes superadas.
+
+La última incorporación ha sido INI-020, que comprueba la aceptación correcta de una invitación desde InicioScreen y la actualización de la lista de partidas.
+
+El usuario ha confirmado que, tras completar INI-020, tanto `flutter test` como `flutter analyze` terminan sin errores.
+
+La cifra de 55 corresponde al catálogo de pruebas de componentes. No debe confundirse con el total de tests de todos los archivos de `test/`, ya que existen pruebas técnicas y de repositorios fake.
+
+### Entorno y tecnología de pruebas
+
+- Sistema de trabajo: Windows.
+- Aplicación: Flutter Web.
+- Navegador objetivo: Chrome.
+- Automatización: `flutter_test` y `testWidgets`.
+- Ejecución de pruebas: `flutter test`.
+- Análisis estático: `flutter analyze`.
+- No se utilizará `integration_test` para Chrome.
+- La dependencia `integration_test` permanece declarada actualmente en `dev_dependencies` de `pubspec.yaml`, pero no forma parte de la estrategia de ejecución acordada.
+- Android e iOS quedan fuera del alcance actual de pruebas.
 
 ### Pruebas E2E
 
-### Pruebas E2E
-
-Existe un plan documentado con 24 casos E2E distribuidos en cuatro bloques:
+Existe un plan documentado con 24 escenarios E2E distribuidos en cuatro bloques:
 
 1. Acceso, perfil y ciclo de vida de sesión.
 2. Gestión de partidas.
 3. Selección de nombres, elecciones y nombres guardados.
 4. Invitaciones, unión a partidas y sincronización.
 
-**Estado de la revisión funcional y clasificación técnica: completadas.**
+La revisión funcional y la clasificación técnica están completadas.
 
-Los 24 casos están clasificados para una ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 permanece bloqueado hasta corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en `InicioScreen`.
+Las pruebas de componentes actuales cubren partes de esos escenarios, incluyendo la invitación y la aceptación desde InicioScreen. Sin embargo, no debe afirmarse que los 24 escenarios E2E estén implementados como flujos completos.
 
-La clasificación técnica está documentada en `docs/plan_de_pruebas_e2e.md`.
+**Bloqueo conocido:**
+- E2E-10 requiere corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en `InicioScreen`.
 
-Se han identificado los siguientes casos que necesitan validación complementaria contra Supabase staging:
-
-- E2E-14: permisos y acceso a partidas compartidas.
-- E2E-19: consulta de participantes y datos compartidos.
-- E2E-21 y E2E-22: operaciones de invitaciones mediante RPC.
-- E2E-23: aceptación de invitaciones mediante RPC.
-- E2E-24: sincronización mediante Realtime.
-
-Para validar el comportamiento real con dos usuarios de prueba son necesarios los casos E2E-14, E2E-19, E2E-23 y E2E-24.
-
-Se han identificado las dependencias de backend necesarias:
-- RPC para las operaciones de participantes e invitaciones.
-- Realtime para comprobar la sincronización entre usuarios.
-
-**Situación técnica actual:**
-- Existen fakes para los cinco repositorios principales: autenticación, partidas, elecciones, nombres e invitaciones.
-- No existe todavía una suite `integration_test/` ni está declarada su dependencia en `pubspec.yaml`.
-- Está pendiente auditar los selectores y las claves `Key` necesarios para automatizar los flujos.
-- Está pendiente implementar la infraestructura de ejecución E2E.
-- E2E-10 requiere corregir previamente el tratamiento de errores y reintento de carga de partidas.
-- Las validaciones con backend real deberán realizarse en un proyecto Supabase staging independiente.
-
-Los fakes permiten comprobar los flujos de interfaz y navegación, pero no sustituyen las pruebas reales de persistencia, RLS, RPC ni Realtime.
-
-### Integración Supabase
-
-La estrategia contempla una suite específica para probar los repositorios y adaptadores reales contra Supabase.
+### Integración Supabase y backend real
 
 Todavía está pendiente:
+
 - Crear un proyecto Supabase independiente para pruebas.
-- Implementar las pruebas de integración, comenzando por `NombresSupabaseRepository`.
-- Ampliar progresivamente la cobertura al resto de repositorios y operaciones.
+- Implementar las pruebas de integración con los repositorios reales.
+- Validar las políticas RLS.
+- Validar las RPC de participantes e invitaciones.
+- Validar la aceptación de invitaciones con dos usuarios.
+- Comprobar la sincronización Realtime.
 
-### Seguridad de las pruebas
+Los fakes permiten comprobar la lógica de interfaz y las interacciones, pero no sustituyen las pruebas contra el backend real.
 
-No se utilizará el proyecto Supabase actual de la aplicación para pruebas automatizadas destructivas.
+No se utilizará el proyecto Supabase actual para pruebas automatizadas destructivas.
 
-Las pruebas que creen, modifiquen o eliminen datos en backend deberán ejecutarse en un proyecto independiente y con datos aislados.
+### Suite antigua
+
+`test/suites/auth_y_ciclo_vida_test.dart` continúa en el proyecto.
+
+Antes de retirarla se comparará su cobertura con las nuevas pruebas y se conservarán los comportamientos útiles que todavía no estén protegidos.
 
 ---
 
 ## 6. Próximos pasos acordados
 
-La revisión funcional y la clasificación técnica de los 24 casos E2E están completadas. El siguiente trabajo consiste en preparar e implementar las pruebas automatizadas.
+La implementación de los componentes actualmente documentados está completada.
 
-Se seguirá este orden:
+El siguiente trabajo queda pendiente de planificación. Se mantienen los siguientes bloques:
 
-### Fase 1 — Preparación de E2E controlados
+### Bloque 1 — Tratamiento de errores en InicioScreen
 
-**Estado: pendiente.**
+- Revisar el tratamiento de errores durante la carga de partidas.
+- Resolver el bloqueo de E2E-10.
+- Incorporar un mecanismo de reintento verificable si procede.
 
-1. Auditar los selectores y las claves `Key` necesarios para automatizar los flujos.
-2. Preparar la infraestructura de pruebas `integration_test` de Flutter y definir su ejecución local y en CI.
-3. Revisar y completar los fakes de los cinco repositorios principales.
-4. Corregir el problema de tratamiento de errores y reintento de carga de partidas en `InicioScreen`, que bloquea E2E-10.
-5. Implementar los 24 casos E2E en su modalidad controlada, utilizando fakes y dependencias inyectadas.
+### Bloque 2 — Flujos controlados
 
-### Fase 2 — Preparación de Supabase staging
+- Continuar con los escenarios E2E que aporten cobertura adicional real.
+- Utilizar `flutter_test` y `testWidgets`.
+- Reutilizar los cinco fakes existentes.
+- No duplicar pruebas de componentes que ya cubran suficientemente un comportamiento.
+- No utilizar `integration_test` para Chrome.
 
-**Estado: pendiente.**
+### Bloque 3 — Preparación de Supabase staging
 
 Crear un proyecto Supabase independiente destinado exclusivamente a pruebas.
 
@@ -365,19 +371,15 @@ Antes de utilizarlo:
 
 No utilizar el proyecto Supabase actual para pruebas destructivas.
 
-### Fase 3 — Pruebas de integración Supabase
-
-**Estado: pendiente.**
+### Bloque 4 — Pruebas de integración Supabase
 
 Implementar pruebas con las implementaciones reales de los repositorios.
 
 Comenzar por `NombresSupabaseRepository` y ampliar progresivamente al resto de repositorios y operaciones.
 
-Comprobar lectura, transformación de datos, operaciones de escritura, permisos y gestión de errores según corresponda.
+Comprobar lectura, transformación de datos, operaciones de escritura, permisos y gestión de errores.
 
-### Fase 4 — Validación E2E con backend real
-
-**Estado: pendiente.**
+### Bloque 5 — Validación con backend real
 
 Ejecutar en Supabase staging las validaciones complementarias identificadas en el plan E2E.
 
@@ -389,13 +391,11 @@ Comprobar especialmente:
 - Consulta de participantes.
 - Sincronización Realtime con dos usuarios.
 
-### Fase 5 — Suite de regresión
+### Bloque 6 — Regresión e integración continua
 
-**Estado: pendiente.**
+Seleccionar las pruebas críticas de las suites existentes y configurar posteriormente la ejecución automatizada en CI.
 
-Seleccionar las pruebas críticas de las suites existentes y añadir las necesarias para proteger defectos históricos que no estén cubiertos.
-
-### Fase 6 — Integración continua
+Revisar el workflow de despliegue existente antes de introducir cambios. No alterar el despliegue como efecto colateral de incorporar pruebas.
 
 **Estado: pendiente.**
 
@@ -419,27 +419,22 @@ Revisar el workflow de despliegue existente antes de introducir cambios. No alte
 - Apple Sign In continúa pospuesto.
 - No se dispone de Mac. Para compilar y firmar iOS será necesario un entorno macOS con Xcode o un servicio CI con runner Mac.
 - Mantener intacta la rama `local` mientras se trabaja en `tests-componentes`.
+- El alcance actual de las pruebas automatizadas se limita a Flutter Web y `flutter_test`/`testWidgets` desde Windows.
+- No se utilizará `integration_test` para Chrome. La dependencia permanece declarada en `pubspec.yaml`, pero no forma parte de la estrategia actual.
+- Las pruebas Android e iOS están fuera del alcance actual.
 
 ---
 
 
 ### Trabajo en curso
 
-**Preparación de la infraestructura e implementación de pruebas E2E controladas.**
+**Estado: pausa tras completar y documentar las pruebas de componentes de InicioScreen e invitaciones.**
 
-La revisión funcional y la clasificación técnica de los 24 casos están completadas. Los resultados están recogidos en `docs/plan_de_pruebas_e2e.md`.
+La rama `tests-componentes` contiene 55 pruebas de componentes superadas y documentadas.
 
-El siguiente trabajo es auditar los selectores y las claves `Key`, preparar `integration_test`, revisar los fakes y corregir el problema de carga de partidas que bloquea E2E-10.
+La última incorporación ha sido INI-020, que comprueba la aceptación correcta de una invitación desde InicioScreen y la actualización de la lista.
 
-Una vez completados estos preparativos, se implementarán los E2E controlados. Las pruebas de integración y las validaciones contra Supabase real se realizarán posteriormente en un entorno staging independiente.
+El usuario ha confirmado `flutter test` y `flutter analyze` sin errores tras esta incorporación.
 
-### Trabajo en curso
-
-**Preparación de la infraestructura e implementación de pruebas E2E controladas.**
-
-La revisión funcional y la clasificación técnica de los 24 casos están completadas. Los resultados están recogidos en `docs/plan_de_pruebas_e2e.md`.
-
-El siguiente trabajo es auditar los selectores y las claves `Key`, preparar `integration_test`, revisar los fakes y corregir el problema de carga de partidas que bloquea E2E-10.
-
-Una vez completados estos preparativos, se implementarán los E2E controlados. Las pruebas de integración y las validaciones contra Supabase real se realizarán posteriormente en un entorno staging independiente.
+El siguiente bloque de trabajo queda pendiente de decidir. Se mantienen identificados el bloqueo de E2E-10, los escenarios E2E controlados que aporten cobertura adicional y la preparación de Supabase staging para las pruebas de backend real.
 

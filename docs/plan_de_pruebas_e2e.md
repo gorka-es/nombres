@@ -1,6 +1,14 @@
 # Plan de Pruebas E2E (End-to-End) — Proyecto `nombres`
 
-Documento técnico de especificación de casos de prueba E2E automatizables (`integration_test`) para el equipo de desarrollo.
+Documento técnico que especifica 24 escenarios E2E para comprobar los flujos funcionales de la aplicación.
+
+**Entorno objetivo actual:** Flutter Web en Chrome, ejecutado desde Windows.
+
+**Tecnología de automatización acordada:** `flutter_test` y `testWidgets`, con dependencias controladas y repositorios fake cuando corresponda.
+
+No se utilizará `integration_test` para ejecutar los flujos automatizados en Chrome. La dependencia puede permanecer declarada en `pubspec.yaml`, pero no forma parte de la estrategia de ejecución acordada.
+
+Las pruebas de componentes existentes pueden cubrir partes de estos escenarios. No se considerará implementado un caso E2E completo por el mero hecho de que sus componentes individuales tengan pruebas superadas.
 
 > **Nota sobre alcance y visibilidad de código:** Este plan se ha diseñado a partir de los flujos, contratos y fragmentos de código visibles en el repositorio de análisis (`AccesoScreen`, `InicioScreen`, `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `InvitacionPartidaDialog`, `SeleccionNombresScreen`, `EleccionesSupabaseRepository`, `PartidasSupabaseRepository`, etc.). Antes de ejecutar la suite completa, el equipo de desarrollo deberá verificar los selectores (`Key` / textos exactos) y firmas de inyección sobre el código fuente completo.
 
@@ -350,6 +358,8 @@ Esto no significa que todos los casos necesiten validación contra el backend. S
 | Complementaria | Validación adicional, no sustituye al test controlado. |
 | Bloqueado | No debe implementarse como prueba válida hasta resolver la carencia de producción. |
 
+La modalidad controlada se implementará con `flutter_test` y `testWidgets`, utilizando fakes y dependencias inyectadas. La validación complementaria del backend se realizará en Supabase staging.
+
 ### 3.2. Matriz de clasificación
 
 | Caso | Fakes | Supabase staging | Dos usuarios de prueba | Dependencia de backend |
@@ -381,6 +391,13 @@ Esto no significa que todos los casos necesiten validación contra el backend. S
 
 \* E2E-10 queda bloqueado hasta corregir en `InicioScreen` el tratamiento de errores y el mecanismo de reintento de la carga de partidas. Una vez corregido, podrá implementarse con fake.
 
+**Cobertura de componentes incorporada desde la última revisión:**
+
+- `E2E-21` y `E2E-22`: los comportamientos de interfaz de invitaciones están cubiertos por `INV-001` a `INV-008`.
+- `E2E-23`: los comportamientos del diálogo de unión están cubiertos por `UNR-001` a `UNR-015`. La disponibilidad de dependencias desde InicioScreen está cubierta por `INI-018` e `INI-019`. La aceptación correcta y actualización de la lista desde InicioScreen está cubierta por `INI-020`.
+
+Esta cobertura aporta evidencia de los componentes y del flujo controlado con fakes, pero no sustituye las comprobaciones del backend real indicadas en la matriz. En particular, la RPC de aceptación debe validarse en Supabase staging.
+
 ### 3.3. Validaciones complementarias en Supabase staging
 
 Los casos que necesitan backend real son:
@@ -408,24 +425,29 @@ Las pruebas controladas y las validaciones de backend staging deben mantenerse i
 
 ---
 
-## 4. Recomendaciones de Implementación para el Equipo de Desarrollo
+## 4. Recomendaciones de implementación para el equipo de desarrollo
 
-### 4.1. Ubicación y organización
+### 4.1. Entorno y tecnología acordados
 
-Crear los archivos de pruebas bajo `integration_test/`, agrupados por bloques funcionales:
+El entorno de trabajo y validación actual es:
 
-- `auth_ciclo_vida_e2e_test.dart`
-- `partidas_e2e_test.dart`
-- `seleccion_guardados_e2e_test.dart`
-- `invitaciones_e2e_test.dart`
+- Windows.
+- Flutter Web.
+- Chrome como navegador objetivo para comprobar la aplicación web.
+- `flutter_test` y `testWidgets` para las pruebas automatizadas.
+- `flutter test` para ejecutar las pruebas.
 
-La organización definitiva podrá ajustarse cuando se implemente la suite, manteniendo identificables los 24 casos.
+No se utilizará `integration_test` para automatizar los flujos en Chrome.
 
-### 4.2. Inyección de dependencias
+Aunque `integration_test` aparece actualmente declarado en `dev_dependencies` de `pubspec.yaml`, su presencia no implica que debamos utilizarlo. No se debe preparar una infraestructura de `integration_test` para Chrome ni modificar la dependencia sin una decisión expresa posterior.
 
-Aprovechar `AppDependencies` y los repositorios inyectados para ejecutar los E2E controlados sin inicializar Supabase.
+La validación manual de la aplicación en Chrome y la ejecución automatizada de `testWidgets` son comprobaciones distintas.
 
-Los tests deben utilizar los cinco fakes existentes:
+### 4.2. Implementación de flujos controlados
+
+Los escenarios que necesiten comprobar la interacción entre varias pantallas se implementarán con `testWidgets`, repositorios fake y dependencias inyectadas.
+
+Se aprovecharán los fakes existentes:
 
 - `FakeAuthRepository`
 - `FakePartidasRepository`
@@ -433,37 +455,28 @@ Los tests deben utilizar los cinco fakes existentes:
 - `FakeNombresRepository`
 - `FakeInvitacionesRepository`
 
-Los fakes deben permitir configurar resultados, errores, llamadas y operaciones asíncronas.
+No se crearán fakes duplicados si los existentes permiten representar el escenario.
 
-No ejecutar `main()` ni depender de una sesión real de Supabase en los E2E controlados.
+Antes de crear una prueba nueva, se comprobará si el comportamiento ya está cubierto por una prueba de componente. Solo se añadirá otra prueba cuando aporte cobertura adicional real, especialmente de navegación o interacción entre pantallas.
+
+No ejecutar `main()` ni depender de una sesión real de Supabase en estas pruebas controladas.
 
 ### 4.3. Selectores estables
 
-Antes de implementar los flujos, auditar las pantallas, tarjetas y diálogos para identificar los selectores necesarios.
+Las pantallas, tarjetas y diálogos deben utilizar claves `Key` semánticas cuando aporten estabilidad y claridad a las pruebas.
 
-Añadir claves `Key` semánticas cuando aporten estabilidad y claridad a las pruebas.
+Evitar depender exclusivamente de posiciones dentro del árbol de widgets o de detalles visuales que puedan cambiar sin alterar el comportamiento.
 
-Evitar depender exclusivamente de textos visibles, posiciones dentro del árbol de widgets o detalles de diseño que puedan cambiar sin alterar el comportamiento.
+Las claves añadidas a la rama `tests-componentes` se mantendrán estables salvo que exista una razón funcional para modificarlas.
 
 ### 4.4. Infraestructura de ejecución
 
-Preparar la suite `integration_test` de Flutter y comprobar su ejecución local.
+No se preparará una suite `integration_test` para Chrome.
 
-La dependencia necesaria todavía no está declarada en `pubspec.yaml` y deberá incorporarse cuando se prepare esta infraestructura.
+Las pruebas automatizadas actuales se ejecutan mediante:
 
-Definir posteriormente la ejecución en CI, sin modificar ni poner en riesgo el workflow de despliegue existente.
-
-### 4.5. Separación de modalidades
-
-Mantener separadas estas validaciones:
-
-1. E2E controlados con fakes.
-2. Pruebas de integración de repositorios contra Supabase staging.
-3. E2E con backend real contra Supabase staging.
-
-No considerar superado un caso que requiera validación de backend únicamente porque haya pasado su versión controlada con fakes.
-
-### 4.6. Seguridad del entorno
+```bash
+flutter test
 
 No utilizar el proyecto Supabase actual para pruebas destructivas.
 

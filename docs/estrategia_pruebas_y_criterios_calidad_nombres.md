@@ -110,7 +110,7 @@ La estructura es orientativa. Solo se crearán directorios y archivos cuando hay
 
 Estas pruebas se diferencian de las pruebas de componentes porque no utilizan fakes para sustituir el backend. Se utilizan las implementaciones reales de los repositorios y un proyecto Supabase independiente destinado a pruebas.
 
-Ubicación prevista: `integration_test/` o una estructura específica de integración que se decidirá al implementar la suite.
+La ubicación y el mecanismo de ejecución se decidirán cuando se prepare el proyecto Supabase staging. No se debe asumir que estas pruebas utilizarán `integration_test`, ya que se ha decidido no utilizar esa tecnología para los flujos automatizados en Chrome.
 
 Áreas de comprobación:
 
@@ -389,7 +389,9 @@ flutter analyze
 flutter test
 ```
 
-Cuando se añadan pruebas E2E, ejecutar también la suite de integración correspondiente con el comando y dispositivo definidos para ese entorno.
+Los flujos controlados se ejecutarán mediante `flutter test`. No se utilizará `integration_test` para Chrome.
+
+Las pruebas de integración contra Supabase staging tendrán su propio mecanismo de ejecución, que se decidirá cuando se prepare ese entorno.
 
 Criterios de aceptación de un cambio:
 
@@ -486,13 +488,16 @@ No abordar todas las suites simultáneamente. El orden es:
 1. **Auditoría y preparación:** completada.
 2. **Plan de componentes:** completado y aprobado.
 3. **Implementación de componentes:** completada para los grupos documentados en `docs/catalogo_pruebas_componentes.md`.
-4. **Revisión E2E:** completada. Los 24 casos están revisados funcional y técnicamente, y clasificados según sus dependencias en `docs/plan_de_pruebas_e2e.md`. E2E-10 permanece bloqueado por una carencia detectada en producción. Antes de implementar la suite quedan pendientes la auditoría de selectores y claves `Key`, y la preparación de la infraestructura de ejecución.
-5. **Implementación E2E controlados:** implementar primero los flujos que puedan ejecutarse con repositorios fake y dependencias controladas.
-6. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
-7. **Implementación de integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.
-8. **E2E con backend real:** automatizar las comprobaciones de flujos completos, persistencia, RLS, RPC y Realtime contra staging.
-9. **Regresión:** seleccionar pruebas críticas existentes y añadir casos para defectos históricos no cubiertos.
-10. **CI:** configurar comandos y workflows, sin comprometer el despliegue existente.
+4. **Revisión E2E:** completada. Los 24 escenarios están revisados funcional y técnicamente, y clasificados según sus dependencias en `docs/plan_de_pruebas_e2e.md`.
+5. **Flujos controlados:** se utilizará `flutter_test` y `testWidgets` con repositorios fake y dependencias inyectadas. Antes de crear nuevos tests se comprobará qué escenarios ya están cubiertos por pruebas de componentes.
+6. **Resolución de E2E-10:** corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en InicioScreen antes de considerar válido ese escenario.
+7. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
+8. **Integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.
+9. **E2E con backend real:** automatizar las comprobaciones de flujos completos, persistencia, RLS, RPC y Realtime contra staging.
+10. **Regresión:** seleccionar pruebas críticas existentes y añadir casos para defectos históricos no cubiertos.
+11. **CI:** configurar comandos y workflows, sin comprometer el despliegue existente.
+
+El entorno automatizado actual se limita a Flutter Web y `flutter_test` en Windows. No se utilizará `integration_test` para Chrome.
 
 No pasar a una fase posterior si la anterior tiene defectos bloqueantes o decisiones pendientes.
 
@@ -531,11 +536,6 @@ Rama de trabajo: `tests-componentes`.
 
 La rama `local` se mantiene intacta.
 
-Último commit verificado:
-`4d9b95b0a9779fe93b32a526a68c1e07dde91fd7`
-
-Se han completado los siguientes trabajos:
-
 **Arquitectura de dependencias**
 - `AppDependencies` incluye `InvitacionesRepository`.
 - `AppDependencies.supabase()` construye su implementación Supabase.
@@ -554,47 +554,53 @@ Los fakes permiten configurar resultados y errores, registrar llamadas y argumen
 **Pruebas de componentes**
 - `AccesoScreen`: 6 pruebas superadas.
 - `PerfilScreen`: 6 pruebas superadas.
-- `InicioScreen`: 12 pruebas superadas.
-- Total documentado: 24 pruebas de componentes superadas.
+- `InicioScreen`: 20 pruebas superadas.
+- `InvitacionPartidaDialog`: 8 pruebas superadas.
+- `UnirsePartidaDialog`: 15 pruebas superadas.
+- Total del catálogo de componentes: 55 pruebas superadas.
 
 El detalle y el estado de cada caso se mantienen en `docs/catalogo_pruebas_componentes.md`.
 
-**Validaciones globales confirmadas por el usuario**
-- `flutter test --reporter expanded`: 66/66 tests superados.
-- `flutter analyze`: sin incidencias.
-- Las pruebas específicas de `InicioScreen`: 12/12 superadas.
+**Validación más reciente confirmada**
+- Tras completar INI-020, el usuario confirmó que `flutter test` termina sin errores.
+- Tras completar INI-020, el usuario confirmó que `flutter analyze` termina sin incidencias.
+- No se registra aquí un total global de tests ejecutados, para evitar confundir los tests de componentes con los tests técnicos y de fakes.
+
+**Entorno de pruebas**
+- Sistema de trabajo: Windows.
+- Entorno objetivo de la aplicación: Flutter Web en Chrome.
+- Automatización: `flutter_test` y `testWidgets`.
+- Ejecución: `flutter test`.
+- No se utilizará `integration_test` para Chrome.
+- La dependencia `integration_test` está declarada actualmente en `dev_dependencies` de `pubspec.yaml`, pero no se utilizará para la estrategia acordada.
 
 ### 11.3. Estado de las pruebas E2E
 
-El plan de pruebas E2E contiene 24 casos distribuidos en cuatro bloques.
+El plan contiene 24 escenarios distribuidos en cuatro bloques.
 
-La revisión funcional de los 24 casos está completada en la rama `tests-componentes`.
+La revisión funcional y la clasificación técnica de los 24 escenarios están completadas.
 
-Se han ajustado seis casos:
-- E2E-06: precisión del tratamiento de errores durante la carga inicial.
-- E2E-10: identificación de la carencia de tratamiento de errores y reintento en la carga de partidas.
-- E2E-11: aclaración del comportamiento de cancelación durante la creación de partidas.
-- E2E-19: diferenciación entre nombres guardados y comparación de coincidencias.
-- E2E-23: aclaración del comportamiento cuando falta el repositorio de invitaciones.
-- E2E-24: diferenciación del control de recargas simultáneas entre pantallas.
+**Cobertura relacionada ya implementada en pruebas de componentes:**
+- INI-018 e INI-019 comprueban las dependencias necesarias para iniciar la unión a una partida desde InicioScreen.
+- INI-020 comprueba la aceptación correcta de una invitación desde InicioScreen, la recarga de partidas y elecciones y la actualización de la lista.
+- INV-001 a INV-008 cubren el diálogo de invitación.
+- UNR-001 a UNR-015 cubren el diálogo de unión.
 
-Carencias y aspectos pendientes:
-- Implementar el tratamiento de errores y el reintento en la carga de partidas (`InicioScreen`).
-- Completar la validación del flujo de unión a partidas con dependencias disponibles.
-- Clasificar los casos según sus dependencias.
-- Identificar los selectores y las claves `Key` necesarios.
+Estas pruebas no sustituyen a una validación de backend real ni significan que los 24 escenarios E2E estén implementados como flujos completos.
 
-Estado de implementación:
-- No existe todavía el directorio `integration_test/`.
-- No se ha implementado la suite E2E.
-- No existe un workflow específico de CI para pruebas.
-- No existe un proyecto Supabase independiente para staging.
+**Bloqueos y aspectos pendientes:**
+- E2E-10 continúa bloqueado por la ausencia de tratamiento adecuado de errores y reintento en la carga de partidas de InicioScreen.
+- Los comportamientos de RLS, RPC, persistencia y Realtime necesitan validación contra Supabase staging.
+- No existe todavía un proyecto Supabase independiente para staging.
+- No existe un workflow específico de CI para estas pruebas.
 
-Decisión:
-- Completar la preparación técnica de los casos antes de implementar los tests.
-- Implementar primero E2E controlados con repositorios fake y dependencias inyectadas.
-- No ejecutar pruebas destructivas contra el proyecto Supabase actual.
-- Dejar las pruebas de backend real pendientes hasta crear un proyecto Supabase independiente para staging.
+**Decisiones de ejecución:**
+- Los flujos controlados se automatizarán con `flutter_test` y `testWidgets`.
+- No se utilizará `integration_test` para Chrome.
+- La dependencia `integration_test` permanece declarada en `pubspec.yaml`, pero no forma parte de la estrategia actual.
+- Los flujos que necesiten backend real se validarán en un proyecto Supabase staging independiente.
+
+Los fakes permiten comprobar los flujos de interfaz y navegación, pero no sustituyen las pruebas reales de persistencia, RLS, RPC ni Realtime.
 
 ### 11.4. Situación de la suite antigua
 
