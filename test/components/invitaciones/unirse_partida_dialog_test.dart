@@ -488,5 +488,67 @@ void main() {
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
+
+    testWidgets('UNR-009 deshabilita cancelar mientras procesa', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.aceptarInvitacionPendiente = Completer<void>();
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pump();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+
+      final botonCancelar = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Cancelar'),
+      );
+
+      expect(botonCancelar.onPressed, isNull);
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+
+      invitacionesRepository.aceptarInvitacionPendiente!.complete();
+      await tester.pumpAndSettle();
+
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
   });
 }
