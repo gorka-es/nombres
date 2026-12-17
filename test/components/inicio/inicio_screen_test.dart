@@ -483,5 +483,40 @@ void main() {
       expect(find.text('TEST-1234'), findsOneWidget);
       expect(find.textContaining('Válido hasta el'), findsOneWidget);
     });
+
+    testWidgets(
+      'INI-018 deshabilita unirse si no hay repositorio de invitaciones',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 1200);
+        tester.view.devicePixelRatio = 1;
+
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: InicioScreen(
+              nombre: 'Ana',
+              partidasRepository: partidasRepository,
+              nombresRepository: nombresRepository,
+              eleccionesRepository: eleccionesRepository,
+              authRepository: authRepository,
+              invitacionesRepository: null,
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        final boton = tester.widget<OutlinedButton>(
+          find.byKey(const ValueKey('inicio_unirse_partida')),
+        );
+
+        expect(boton.onPressed, isNull);
+        expect(find.text('Unirme a una partida'), findsOneWidget);
+      },
+    );
   });
 }
