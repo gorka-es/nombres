@@ -345,5 +345,81 @@ void main() {
       expect(find.text('Nombres favoritos'), findsOneWidget);
       expect(find.text('¡Has terminado!'), findsOneWidget);
     });
+
+    testWidgets(
+      'INI-013 cancela la creación al volver desde selección de género',
+      (tester) async {
+        await mostrarPantalla(tester);
+
+        await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('¿Qué tipo de nombres buscas?'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        expect(find.text('¿Qué tipo de nombres buscas?'), findsNothing);
+        expect(partidasRepository.llamadasCrearPartida, 0);
+        expect(find.text('0 partidas'), findsOneWidget);
+      },
+    );
+
+    testWidgets('INI-014 cancela la creación al cerrar diálogo Unisex', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_masculino')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Incluir nombres Unisex?'), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Incluir nombres Unisex?'), findsNothing);
+      expect(partidasRepository.llamadasCrearPartida, 0);
+      expect(find.text('0 partidas'), findsOneWidget);
+    });
+
+    testWidgets('INI-015 crea una partida sin incluir nombres Unisex', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_femenino')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_unisex_no')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pon nombre a tu partida'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('nueva_partida_nombre')),
+        'Nombres femeninos',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_crear')));
+      await tester.pumpAndSettle();
+
+      expect(partidasRepository.llamadasCrearPartida, 1);
+
+      expect(partidasRepository.parametrosCreacion.single, {
+        'genero': 'Femenino',
+        'incluirUnisex': false,
+        'nombre': 'Nombres femeninos',
+      });
+
+      expect(find.text('Nombres femeninos'), findsOneWidget);
+      expect(find.text('¡Has terminado!'), findsOneWidget);
+    });
   });
 }

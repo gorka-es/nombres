@@ -8,15 +8,9 @@ import 'package:nombres/repositories/auth_repository.dart';
 import 'package:nombres/screens/acceso_screen.dart';
 import 'package:nombres/screens/perfil_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:nombres/models/eleccion_compartida.dart';
-import 'package:nombres/models/eleccion_nombre.dart';
-import 'package:nombres/models/partida.dart';
-import 'package:nombres/repositories/elecciones_repository.dart';
-import 'package:nombres/repositories/partidas_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:nombres/models/nombre.dart';
 import 'package:nombres/repositories/nombres_repository.dart';
-import 'package:nombres/screens/inicio_screen.dart';
 
 import '../support/fakes/fake_partidas_repository.dart';
 import '../support/fakes/fake_elecciones_repository.dart';
@@ -156,65 +150,6 @@ Future<void> _bombearFrames(
   for (var i = 0; i < pasos; i++) {
     await tester.pump(intervalo);
   }
-}
-
-class _FakePartidasRepository implements PartidasRepository {
-  @override
-  Future<void> cargarPartidas(String usuarioId) async {}
-
-  @override
-  Future<List<Partida>> obtenerPartidas() async => [];
-
-  @override
-  Future<Partida> crearPartida(
-    String genero, {
-    bool incluirUnisex = false,
-    String? nombre,
-  }) async {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> eliminarPartida(Partida partida) async {}
-}
-
-class _FakeEleccionesRepository implements EleccionesRepository {
-  @override
-  Future<void> cargarElecciones(String usuarioId) async {}
-
-  @override
-  Future<EstadoEleccion?> obtenerEstado(int partidaId, String nombreId) async =>
-      null;
-
-  @override
-  Future<List<EleccionCompartida>> obtenerEleccionesCompartidas({
-    required int partidaId,
-    required String partidaUuid,
-    required List<String> nombresIds,
-  }) async => [];
-
-  @override
-  Stream<void> escucharCambiosElecciones({required String partidaUuid}) =>
-      const Stream<void>.empty();
-
-  @override
-  Future<void> guardarEleccion({
-    required int partidaId,
-    String? partidaUuid,
-    required String nombreId,
-    required EstadoEleccion estado,
-  }) async {}
-
-  @override
-  Future<void> eliminarEleccion(int partidaId, String nombreId) async {}
-
-  @override
-  Future<void> actualizarEleccion({
-    required int partidaId,
-    String? partidaUuid,
-    required String nombreId,
-    required EstadoEleccion estado,
-  }) async {}
 }
 
 class _FakeNombresRepository implements NombresRepository {
