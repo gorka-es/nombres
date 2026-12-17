@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nombres/models/partida.dart';
 import 'package:nombres/screens/inicio_screen.dart';
+import 'package:nombres/models/invitacion_partida.dart';
 
 import '../../support/fakes/fake_auth_repository.dart';
 import '../../support/fakes/fake_elecciones_repository.dart';
@@ -453,6 +454,34 @@ void main() {
 
       expect(find.text('Partida de prueba 1'), findsOneWidget);
       expect(find.text('¡Has terminado!'), findsOneWidget);
+    });
+
+    testWidgets('INI-017 permite compartir una partida propia', (tester) async {
+      final partida = crearPartida(nombre: 'Partida para compartir');
+
+      partidasRepository.agregarPartida(partida);
+
+      invitacionesRepository.establecerInvitacion(
+        partida.uuid,
+        InvitacionPartida(
+          codigo: 'TEST-1234',
+          fechaCaducidad: DateTime.now().add(const Duration(days: 7)),
+        ),
+      );
+
+      await mostrarPantalla(tester);
+
+      expect(find.byTooltip('Compartir partida'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Compartir partida'));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasObtenerInvitacion, 1);
+      expect(invitacionesRepository.ultimoPartidaUuidObtener, partida.uuid);
+
+      expect(find.text('Compartir Partida para compartir'), findsOneWidget);
+      expect(find.text('TEST-1234'), findsOneWidget);
+      expect(find.textContaining('Válido hasta el'), findsOneWidget);
     });
   });
 }
