@@ -1,0 +1,123 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nombres/screens/unirse_partida_dialog.dart';
+
+import '../../support/fakes/fake_invitaciones_repository.dart';
+
+void main() {
+  group('UnirsePartidaDialog', () {
+    late FakeInvitacionesRepository invitacionesRepository;
+
+    setUp(() {
+      invitacionesRepository = FakeInvitacionesRepository(
+        resultadoAceptarInvitacion: 'uuid-partida-123',
+      );
+    });
+
+    testWidgets('UNR-001 acepta un código válido y devuelve la partida', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'abcd1234efgh5678ijkl',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(
+        invitacionesRepository.ultimoCodigoAceptado,
+        'ABCD1234EFGH5678IJKL',
+      );
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
+
+    testWidgets('UNR-002 rechaza un código con longitud incorrecta', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'CODIGO-CORTO',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('El código debe tener exactamente 20 caracteres.'),
+        findsOneWidget,
+      );
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+      expect(find.byKey(const ValueKey('unirse_confirmar')), findsOneWidget);
+    });
+  });
+}
