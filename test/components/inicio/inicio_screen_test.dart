@@ -421,5 +421,38 @@ void main() {
       expect(find.text('Nombres femeninos'), findsOneWidget);
       expect(find.text('¡Has terminado!'), findsOneWidget);
     });
+
+    testWidgets('INI-016 crea una partida con nombre automático', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_masculino')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_unisex_si')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pon nombre a tu partida'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('nueva_partida_nombre_automatico')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(partidasRepository.llamadasCrearPartida, 1);
+
+      expect(partidasRepository.parametrosCreacion.single, {
+        'genero': 'Masculino',
+        'incluirUnisex': true,
+        'nombre': '',
+      });
+
+      expect(find.text('Partida de prueba 1'), findsOneWidget);
+      expect(find.text('¡Has terminado!'), findsOneWidget);
+    });
   });
 }
