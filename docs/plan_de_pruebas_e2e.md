@@ -352,7 +352,7 @@ Esto no significa que todos los casos necesiten validación contra el backend. S
 
 ### 3.2. Matriz de clasificación
 
-| Caso | Fakes | Supabase staging | Dos usuarios reales | Dependencia de backend |
+| Caso | Fakes | Supabase staging | Dos usuarios de prueba | Dependencia de backend |
 |---|---|---|---|---|
 | E2E-01 | Sí | No | No | Ninguna |
 | E2E-02 | Sí | No | No | Ninguna; OAuth controlado |

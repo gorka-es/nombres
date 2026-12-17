@@ -168,21 +168,21 @@ Se distinguen dos niveles:
 - No se ejecutarán contra el proyecto Supabase utilizado por la aplicación en producción.
 
 Estado actual:
-- El plan contiene 24 casos E2E revisados técnicamente y clasificados según sus dependencias.
-- Los 24 casos admiten una ejecución controlada mediante repositorios fake.
-- E2E-10 está bloqueado hasta implementar el tratamiento de errores y reintento en InicioScreen.
+- El plan contiene 24 casos E2E revisados funcional y técnicamente, y clasificados según sus dependencias.
+- Los 24 casos están clasificados para una ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 permanece bloqueado hasta corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en InicioScreen.
 - E2E-14, E2E-19 y E2E-21 a E2E-24 requieren validación complementaria con Supabase staging.
-- E2E-14, E2E-19, E2E-23 y E2E-24 necesitan dos usuarios para validar los comportamientos reales correspondientes.
-- Las dependencias RPC y Realtime están identificadas en el plan E2E.
+- E2E-14, E2E-19, E2E-23 y E2E-24 necesitan dos usuarios de prueba para validar los comportamientos reales correspondientes.
+- Las dependencias RPC y Realtime están identificadas en el plan.
 - Existen fakes reutilizables para los cinco repositorios principales.
-- No existe todavía una suite integration_test ni está declarada su dependencia en pubspec.yaml.
+- No existe todavía una suite `integration_test/` ni está declarada su dependencia en `pubspec.yaml`.
 
-La clasificación detallada y los requisitos de cada caso se mantienen en plan_de_pruebas_e2e.md.
+La clasificación detallada y los requisitos de cada caso se mantienen en `plan_de_pruebas_e2e.md`.
 
 Por tanto:
-- El siguiente trabajo es completar la clasificación de dependencias y los selectores necesarios para cada caso.
+- La revisión funcional y la clasificación técnica están completadas.
+- El siguiente trabajo es auditar los selectores y las claves `Key`, preparar la infraestructura `integration_test`, revisar los fakes y resolver el bloqueo de E2E-10.
 - Se implementarán primero los E2E controlados.
-- Los casos que requieran backend real quedarán pendientes hasta disponer del entorno separado.
+- Los casos que requieran backend real quedarán pendientes hasta disponer del entorno separado de Supabase staging.
 
 Criterios generales:
 
@@ -486,7 +486,7 @@ No abordar todas las suites simultáneamente. El orden es:
 1. **Auditoría y preparación:** completada.
 2. **Plan de componentes:** completado y aprobado.
 3. **Implementación de componentes:** completada para los grupos documentados en `docs/catalogo_pruebas_componentes.md`.
-4. **Revisión E2E:** revisión funcional completada. Los 24 casos se han contrastado con el código y se han corregido los resultados esperados que no coincidían con la implementación. Queda pendiente completar la clasificación de dependencias y concretar los selectores y las claves `Key` antes de implementar la suite.
+4. **Revisión E2E:** completada. Los 24 casos están revisados funcional y técnicamente, y clasificados según sus dependencias en `docs/plan_de_pruebas_e2e.md`. E2E-10 permanece bloqueado por una carencia detectada en producción. Antes de implementar la suite quedan pendientes la auditoría de selectores y claves `Key`, y la preparación de la infraestructura de ejecución.
 5. **Implementación E2E controlados:** implementar primero los flujos que puedan ejecutarse con repositorios fake y dependencias controladas.
 6. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
 7. **Implementación de integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.

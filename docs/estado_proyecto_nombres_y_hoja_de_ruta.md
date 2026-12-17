@@ -289,7 +289,7 @@ Existe un plan documentado con 24 casos E2E distribuidos en cuatro bloques:
 
 **Estado de la revisión funcional y clasificación técnica: completadas.**
 
-Los 24 casos se han contrastado con la implementación actual y todos admiten una versión de ejecución controlada mediante repositorios fake y dependencias inyectadas.
+Los 24 casos están clasificados para una ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 permanece bloqueado hasta corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en `InicioScreen`.
 
 La clasificación técnica está documentada en `docs/plan_de_pruebas_e2e.md`.
 
@@ -301,7 +301,7 @@ Se han identificado los siguientes casos que necesitan validación complementari
 - E2E-23: aceptación de invitaciones mediante RPC.
 - E2E-24: sincronización mediante Realtime.
 
-Para validar el comportamiento real con dos usuarios distintos son necesarios los casos E2E-14, E2E-19, E2E-23 y E2E-24.
+Para validar el comportamiento real con dos usuarios de prueba son necesarios los casos E2E-14, E2E-19, E2E-23 y E2E-24.
 
 Se han identificado las dependencias de backend necesarias:
 - RPC para las operaciones de participantes e invitaciones.
@@ -310,9 +310,9 @@ Se han identificado las dependencias de backend necesarias:
 **Situación técnica actual:**
 - Existen fakes para los cinco repositorios principales: autenticación, partidas, elecciones, nombres e invitaciones.
 - No existe todavía una suite `integration_test/` ni está declarada su dependencia en `pubspec.yaml`.
-- E2E-10 está bloqueado hasta corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en `InicioScreen`.
 - Está pendiente auditar los selectores y las claves `Key` necesarios para automatizar los flujos.
 - Está pendiente implementar la infraestructura de ejecución E2E.
+- E2E-10 requiere corregir previamente el tratamiento de errores y reintento de carga de partidas.
 - Las validaciones con backend real deberán realizarse en un proyecto Supabase staging independiente.
 
 Los fakes permiten comprobar los flujos de interfaz y navegación, pero no sustituyen las pruebas reales de persistencia, RLS, RPC ni Realtime.
@@ -433,16 +433,13 @@ El siguiente trabajo es auditar los selectores y las claves `Key`, preparar `int
 
 Una vez completados estos preparativos, se implementarán los E2E controlados. Las pruebas de integración y las validaciones contra Supabase real se realizarán posteriormente en un entorno staging independiente.
 
-### Siguiente paso
+### Trabajo en curso
 
-Completar la clasificación de los 24 casos E2E según sus dependencias:
+**Preparación de la infraestructura e implementación de pruebas E2E controladas.**
 
-- E2E controlados con fakes o dependencias inyectadas.
-- Casos que requieren Supabase real.
-- Casos que requieren dos usuarios.
-- Casos que dependen de RPC o Realtime.
+La revisión funcional y la clasificación técnica de los 24 casos están completadas. Los resultados están recogidos en `docs/plan_de_pruebas_e2e.md`.
 
-Identificar también los selectores y las claves `Key` necesarios.
+El siguiente trabajo es auditar los selectores y las claves `Key`, preparar `integration_test`, revisar los fakes y corregir el problema de carga de partidas que bloquea E2E-10.
 
-Después se implementarán primero los E2E controlados. La preparación de Supabase staging y las pruebas contra backend real se abordarán en las fases posteriores.
+Una vez completados estos preparativos, se implementarán los E2E controlados. Las pruebas de integración y las validaciones contra Supabase real se realizarán posteriormente en un entorno staging independiente.
 
