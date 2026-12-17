@@ -786,5 +786,56 @@ void main() {
       expect(campo.enableSuggestions, isFalse);
       expect(campo.enabled, isTrue);
     });
+
+    testWidgets('UNR-014 valida la longitud después de eliminar espacios', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      final campoCodigo = find.byKey(const ValueKey('unirse_codigo'));
+
+      await tester.enterText(campoCodigo, ' ABCDEFGHIJKLMNOPQR ');
+
+      expect(tester.widget<TextField>(campoCodigo).controller!.text.length, 20);
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('El código debe tener exactamente 20 caracteres.'),
+        findsOneWidget,
+      );
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+    });
   });
 }
