@@ -253,5 +253,75 @@ void main() {
       expect(find.text('Revocar'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
+
+    testWidgets('INV-005 revoca correctamente una invitación activa', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEST-1234'), findsOneWidget);
+      expect(find.text('Revocar'), findsOneWidget);
+
+      await tester.tap(find.text('Revocar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Revocar invitación'), findsOneWidget);
+      expect(
+        find.textContaining('El código dejará de funcionar'),
+        findsOneWidget,
+      );
+
+      // Confirmamos la revocación en el segundo diálogo.
+      await tester.tap(find.text('Revocar').last);
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasRevocarInvitacion, 1);
+      expect(invitacionesRepository.ultimoPartidaUuidRevocar, partida.uuid);
+
+      expect(find.text('Esta invitación ya no está activa.'), findsOneWidget);
+      expect(
+        find.text('Puedes generar un nuevo código de invitación.'),
+        findsOneWidget,
+      );
+      expect(find.text('TEST-1234'), findsNothing);
+      expect(find.text('Nuevo código'), findsOneWidget);
+      expect(find.text('Copiar'), findsNothing);
+      expect(find.text('Revocar'), findsNothing);
+
+      expect(
+        invitacionesRepository.invitacionesActuales[partida.uuid]!.estaActiva,
+        isFalse,
+      );
+    });
   });
 }
