@@ -1,0 +1,79 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nombres/models/invitacion_partida.dart';
+import 'package:nombres/models/partida.dart';
+import 'package:nombres/screens/invitacion_partida_dialog.dart';
+
+import '../../support/fakes/fake_invitaciones_repository.dart';
+
+void main() {
+  group('InvitacionPartidaDialog', () {
+    late FakeInvitacionesRepository invitacionesRepository;
+
+    late Partida partida;
+
+    setUp(() {
+      invitacionesRepository = FakeInvitacionesRepository();
+
+      partida = Partida(
+        id: 1,
+        uuid: 'uuid-1',
+        nombre: 'Partida de prueba',
+        genero: 'Masculino',
+        creadorId: 'usuario-1',
+      );
+
+      invitacionesRepository.establecerInvitacion(
+        partida.uuid,
+        InvitacionPartida(
+          codigo: 'TEST-1234',
+          fechaCaducidad: DateTime.now().add(const Duration(days: 7)),
+        ),
+      );
+    });
+
+    testWidgets('INV-001 muestra una invitación activa', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasObtenerInvitacion, 1);
+      expect(invitacionesRepository.ultimoPartidaUuidObtener, partida.uuid);
+
+      expect(find.text('Compartir Partida de prueba'), findsOneWidget);
+      expect(find.text('TEST-1234'), findsOneWidget);
+      expect(find.textContaining('Válido hasta el'), findsOneWidget);
+      expect(find.text('Copiar'), findsOneWidget);
+      expect(find.text('Revocar'), findsOneWidget);
+      expect(find.text('Cerrar'), findsOneWidget);
+    });
+  });
+}
