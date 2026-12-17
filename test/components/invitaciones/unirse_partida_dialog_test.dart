@@ -689,5 +689,57 @@ void main() {
         isNotNull,
       );
     });
+
+    testWidgets('UNR-012 limita el código a 20 caracteres', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      final campoCodigo = find.byKey(const ValueKey('unirse_codigo'));
+
+      await tester.enterText(campoCodigo, 'ABCD1234EFGH5678IJKLM');
+
+      expect(tester.widget<TextField>(campoCodigo).controller!.text.length, 20);
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(
+        invitacionesRepository.ultimoCodigoAceptado,
+        'ABCD1234EFGH5678IJKL',
+      );
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
   });
 }
