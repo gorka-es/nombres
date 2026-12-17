@@ -1,6 +1,6 @@
 # Aplicación Nombres — Estado del proyecto y próximos pasos
 
-**Última actualización:** 13 de diciembre de 2026  
+**Última actualización:** 17 de diciembre de 2026  
 **Proyecto:** Aplicación elección nombre  
 **Repositorio:** https://github.com/gorka-es/nombres  
 **Rama de trabajo:** `tests-componentes`
@@ -42,14 +42,16 @@ Marca cada casilla cuando la tarea esté terminada. Las tareas ya verificadas ap
 - [x] Ejecutar `dart format`, `flutter analyze` y `flutter test`.
 - [x] Repetir las pruebas manuales en Chrome después de la limpieza.
 
-### Pendiente — compartir partidas
-- [ ] Diseñar el flujo de invitación (enlace o código).
-- [ ] Implementar aceptación y rechazo de invitaciones.
-- [ ] Permitir que los miembros vean las partidas compartidas.
-- [ ] Revisar y adaptar las políticas RLS para propietarios y miembros.
-- [ ] Mantener las elecciones separadas por usuario.
-- [ ] Mostrar y comparar las coincidencias entre participantes.
-- [ ] Probar el flujo completo con dos cuentas distintas.
+### Compartir partidas
+- [x] Diseñar e implementar el flujo de invitación mediante código.
+- [x] Implementar aceptación de invitaciones.
+- [x] Permitir que los miembros vean las partidas compartidas.
+- [x] Mantener las elecciones separadas por usuario.
+- [x] Implementar la visualización y comparación de coincidencias.
+- [x] Incorporar pruebas de componentes para los flujos implementados.
+- [ ] Completar las pruebas de integración Supabase y E2E con backend real.
+- [ ] Verificar el flujo completo con dos cuentas distintas en un entorno de pruebas independiente.
+- [ ] Revisar y validar las políticas RLS en el entorno de pruebas.
 
 ### Pendiente — autenticación y experiencia
 - [ ] Revisar errores y casos límite de inicio y cierre de sesión.
@@ -241,160 +243,156 @@ Esto significa que **la estructura de miembros existe, pero compartir partidas c
 
 ---
 
-## 5. Última fase completada y pruebas
+## 5. Estado de las pruebas y última fase completada
 
-Se completó la migración de partidas y elecciones desde almacenamiento local a Supabase.
+La estrategia de calidad y pruebas está documentada en:
 
-Se realizaron las siguientes comprobaciones:
+- `docs/estrategia_pruebas_y_criterios_calidad_nombres.md`
+- `docs/catalogo_pruebas_componentes.md`
+- `docs/plan_de_pruebas_e2e.md`
 
-- `flutter analyze`: sin errores.
-- `flutter test`: todos los tests pasaron.
-- En Chrome se creó una partida y se comprobó su registro en `games`.
-- Se comprobó que la partida aparecía en la lista.
-- Se corrigió un problema por el que las elecciones no encontraban el UUID de una partida creada durante la sesión: el repositorio de elecciones actualiza el mapa de partidas cuando lo necesita.
-- Se comprobó que los nombres cargaban correctamente.
-- Se guardaron y recuperaron elecciones al salir y volver a entrar en la partida.
+### Pruebas de componentes
 
-El usuario confirmó que todo funcionó correctamente.
+Se ha completado la implementación de las pruebas de componentes correspondientes a los grupos documentados en el catálogo.
 
-### Git
+Estado registrado:
+- 66/66 tests superados en la última validación global confirmada.
+- `flutter analyze` sin incidencias en esa validación.
+- Pruebas de `AccesoScreen`, `PerfilScreen` e `InicioScreen` implementadas.
+- Fakes de los repositorios preparados para aislar las dependencias.
 
-El usuario confirmó que había realizado el **commit** de los cambios de migración.
+La cifra de tests debe actualizarse cuando se realice una nueva ejecución global. No debe interpretarse como una garantía de que el número siga siendo el mismo después de nuevos cambios.
 
-En la comprobación anterior a ese commit, `git status` mostraba ocho archivos modificados:
+### Pruebas E2E
 
-- `lib/app_dependencies.dart`
-- `lib/data/local/almacenamiento_local_repository.dart`
-- `lib/data/supabase/elecciones_supabase_repository.dart`
-- `lib/data/supabase/partidas_supabase_repository.dart`
-- `lib/main.dart`
-- `lib/models/eleccion_nombre.dart`
-- `lib/models/nombre.dart`
-- `lib/repositories/almacenamiento_repository.dart`
+Existe un plan con 24 casos E2E distribuidos en cuatro bloques:
 
-También aparecía `.vscode/` como carpeta no rastreada. Se decidió no incluirla en el commit.
+1. Acceso, perfil y ciclo de vida de sesión.
+2. Gestión de partidas.
+3. Selección de nombres, elecciones y nombres guardados.
+4. Invitaciones, unión a partidas y sincronización.
 
-**Pendiente de confirmar:** si, además del commit, el usuario ya ejecutó `git push origin arquitectura-supabase`. No asumir que el commit está publicado en GitHub hasta confirmarlo.
+La revisión técnica de estos casos está en curso. Antes de implementarlos hay que comprobar que los escenarios y resultados esperados coinciden con el código actual y clasificar sus dependencias.
+
+### Integración Supabase
+
+La estrategia contempla una suite específica para probar los repositorios y adaptadores reales contra Supabase.
+
+Todavía está pendiente:
+- Crear un proyecto Supabase independiente para pruebas.
+- Implementar las pruebas de integración, comenzando por `NombresSupabaseRepository`.
+- Ampliar progresivamente la cobertura al resto de repositorios y operaciones.
+
+### Seguridad de las pruebas
+
+No se utilizará el proyecto Supabase actual de la aplicación para pruebas automatizadas destructivas.
+
+Las pruebas que creen, modifiquen o eliminen datos en backend deberán ejecutarse en un proyecto independiente y con datos aislados.
 
 ---
 
 ## 6. Próximos pasos acordados
 
-El orden de trabajo propuesto es el siguiente. No empezar varias fases a la vez.
+El trabajo actual está centrado en completar la estrategia de calidad y las pruebas automatizadas. Se seguirá este orden, sin abordar varias fases simultáneamente.
 
-### Fase 1 — Limpieza de arquitectura y código obsoleto
+### Fase 1 — Revisión técnica de los 24 casos E2E
 
-**Siguiente tarea recomendada.**
+**Estado: en curso.**
 
-Revisar el código actual y retirar únicamente lo que haya quedado obsoleto tras la migración a Supabase:
+Revisar individualmente los casos de `docs/plan_de_pruebas_e2e.md` para:
 
-- `AlmacenamientoLocalRepository`.
-- `AlmacenamientoRepository`.
-- Servicios antiguos que utilicen `SharedPreferences` para persistir partidas o elecciones.
-- Pantallas y código sin referencias, por ejemplo `BienvenidaScreen`, si se confirma que ya no se utiliza.
-- Dependencias de `SharedPreferences` que hayan quedado sin uso, pero solo después de comprobar todas las referencias.
+- Confirmar que cada escenario corresponde al comportamiento actual de la aplicación.
+- Comprobar que los resultados esperados son correctos.
+- Identificar las pantallas, repositorios y servicios implicados.
+- Clasificar cada caso según sus dependencias.
+- Identificar los selectores y las claves `Key` que sean necesarios.
+- Detectar casos duplicados, incompletos o que deban reformularse.
 
-Precauciones:
+La clasificación distinguirá entre:
+- E2E controlados con fakes o dependencias inyectadas.
+- Pruebas que necesitan Supabase real.
+- Pruebas que requieren dos usuarios.
+- Pruebas que dependen de RPC o Realtime.
 
-- No retirar `NombresLocalRepository`, `NombresService` ni los CSV del catálogo.
-- No borrar los valores antiguos de `SharedPreferences` de forma indiscriminada. Por ahora pueden permanecer como datos dormidos; no es necesario borrarlos para que Supabase sea la fuente principal.
-- Comprobar referencias antes de eliminar clases, servicios, imports o dependencias.
-- Mantener la compatibilidad con los tests.
-- Tras cada grupo coherente de cambios, ejecutar formato, análisis y tests.
+No implementar los E2E hasta cerrar y aprobar esta revisión.
 
-Resultado esperado: una arquitectura más sencilla en la que Supabase sea la única fuente de persistencia de partidas y elecciones, mientras el catálogo de nombres continúa siendo local.
+### Fase 2 — Implementación de E2E controlados
 
-### Fase 2 — Verificación posterior a la limpieza
+**Estado: pendiente.**
 
-Ejecutar:
+Implementar primero los flujos que puedan probarse sin conexión a Supabase, utilizando repositorios fake y dependencias controladas.
 
-```bash
-dart format lib test
-flutter analyze
-flutter test
-```
+Los tests deben comprobar flujos completos de interfaz y navegación, sin depender de servicios externos ni datos reales.
 
-Después probar en Chrome:
+### Fase 3 — Preparación de Supabase staging
 
-1. Iniciar sesión con Google.
-2. Verificar el perfil.
-3. Crear una partida.
-4. Cerrar y volver a abrir la aplicación.
-5. Comprobar que la partida sigue apareciendo.
-6. Entrar en la partida y comprobar que se carga el catálogo.
-7. Marcar nombres como «Me gusta» y «Favorito».
-8. Salir y volver a entrar y comprobar que se conservan.
-9. Eliminar una partida de prueba y comprobar que desaparece.
+**Estado: pendiente.**
 
-No hacer commit/push hasta que la fase esté probada.
+Crear un proyecto Supabase independiente destinado exclusivamente a pruebas.
 
-### Fase 3 — Compartir partidas entre usuarios
+Antes de utilizarlo:
+- Configurar el esquema y las funciones necesarias.
+- Preparar las políticas RLS.
+- Definir los usuarios y datos de prueba.
+- Establecer un procedimiento seguro de limpieza.
+- Separar sus credenciales de las del proyecto utilizado por la aplicación.
 
-Es una funcionalidad prioritaria pendiente.
+No utilizar el proyecto Supabase actual para pruebas destructivas.
 
-La base de datos ya tiene `game_members`, pero el flujo de invitación y acceso compartido no existe todavía.
+### Fase 4 — Pruebas de integración Supabase
 
-Diseñar antes de programar:
+**Estado: pendiente.**
 
-- Cómo se invita a otra persona (por ejemplo, mediante enlace o código).
-- Cómo se identifica al destinatario.
-- Cómo acepta o rechaza una invitación.
-- Cómo se registra la pertenencia en `game_members`.
-- Cómo se muestran las partidas propias y las compartidas.
-- Cómo se protege el acceso con RLS.
-- Qué puede hacer el propietario y qué puede hacer un miembro.
-- Cómo se mantienen las elecciones separadas por usuario.
-- Cómo se comparan las elecciones entre participantes para identificar coincidencias.
+Implementar pruebas con las implementaciones reales de los repositorios.
 
-No asumir que basta con cambiar la consulta de `games`: habrá que actualizar repositorios, políticas RLS y pantallas de forma coordinada.
+Comenzar por `NombresSupabaseRepository` y ampliar progresivamente al resto de repositorios.
 
-### Fase 4 — Mejoras de autenticación
+Comprobar lectura, transformación de datos, operaciones de escritura, permisos y gestión de errores según corresponda.
 
-Después de compartir partidas:
+### Fase 5 — E2E con backend real
 
-- Revisar errores de inicio de sesión y cierre de sesión.
-- Revisar el comportamiento cuando cambia la cuenta.
-- Revisar recuperación de acceso si procede para el proveedor utilizado.
-- Valorar Apple Sign In, que se pospuso anteriormente.
+**Estado: pendiente.**
 
-### Fase 5 — Preparación de iOS
+Automatizar los flujos completos que necesiten Supabase staging.
 
-El usuario no dispone de Mac. Flutter permite desarrollar desde Windows, pero para generar y firmar una aplicación iOS se necesitará un entorno macOS con Xcode, ya sea un Mac propio/prestado o un servicio CI con runner Mac.
+Comprobar especialmente:
+- Persistencia.
+- Separación de datos entre usuarios.
+- Permisos y RLS.
+- Invitaciones y aceptación.
+- RPC.
+- Sincronización Realtime.
 
-Pendiente:
+### Fase 6 — Suite de regresión
 
-- Revisar configuración iOS del proyecto.
-- Configurar identificador de paquete y firma.
-- Configurar credenciales y capacidades necesarias.
-- Preparar Apple Developer / App Store Connect cuando corresponda.
-- Compilar y probar en entorno Mac.
-- Resolver cualquier requisito de publicación.
+**Estado: pendiente.**
 
-No afirmar que se puede generar el IPA final directamente desde Windows sin un entorno Mac.
+Seleccionar las pruebas críticas de las suites existentes y añadir las necesarias para proteger defectos históricos que no estén cubiertos.
 
-### Fase 6 — Revisión final y publicación
+### Fase 7 — Integración continua
 
-- Revisar interfaz en tamaños de móvil.
-- Probar con dos cuentas reales.
-- Probar sincronización entre navegadores/dispositivos.
-- Revisar políticas RLS y permisos.
-- Revisar errores, estados de carga y mensajes al usuario.
-- Preparar versión de producción y publicación.
+**Estado: pendiente.**
+
+Configurar la ejecución automatizada de las suites y el análisis estático.
+
+Revisar el workflow de despliegue existente antes de introducir cambios. No alterar el despliegue como efecto colateral de incorporar pruebas.
 
 ---
 
 ## 7. Decisiones y restricciones que no deben olvidarse
 
-- Supabase es la fuente de verdad para autenticación, perfiles, partidas y elecciones.
-- El catálogo estático de nombres permanece local.
-- Se requiere conexión a Internet para las operaciones que dependen de Supabase.
-- Los datos de elecciones pertenecen a cada usuario, incluso cuando una partida se comparta.
-- Las invitaciones y el acceso de miembros aún no están implementados.
-- Apple Sign In se pospuso.
-- No se dispone de Mac.
-- No eliminar datos reales para facilitar pruebas.
-- No incluir `.vscode/` en Git salvo que exista una razón concreta.
-- No subir secretos ni claves al repositorio.
+- Supabase es la fuente de verdad para autenticación, perfiles, partidas, elecciones y catálogo de nombres.
+- El catálogo de nombres se obtiene desde la tabla `names` mediante `NombresSupabaseRepository`.
+- Los CSV que permanezcan en `assets/data` no deben considerarse la fuente activa del catálogo. No eliminarlos sin comprobar previamente todas sus referencias.
+- Las elecciones pertenecen a cada usuario, incluso cuando una partida se comparte.
+- Las funcionalidades de partidas compartidas e invitaciones deben respetar los permisos del propietario y de los miembros.
+- Las pruebas de componentes deben utilizar dependencias controladas y no depender de Supabase real.
+- Las pruebas de integración Supabase y los E2E con backend real deben utilizar un proyecto independiente de staging.
+- No ejecutar pruebas destructivas contra el proyecto Supabase actual.
+- No incluir claves privadas, credenciales `service_role` ni otros secretos en el repositorio o la documentación.
+- Apple Sign In continúa pospuesto.
+- No se dispone de Mac. Para compilar y firmar iOS será necesario un entorno macOS con Xcode o un servicio CI con runner Mac.
+- Mantener intacta la rama `local` mientras se trabaja en `tests-componentes`.
 
 ---
 
@@ -403,52 +401,46 @@ No afirmar que se puede generar el IPA final directamente desde Windows sin un e
 
 **Proyecto:** Aplicación elección nombre.
 
-**Rama de trabajo actual:** `tests-componentes`.
+**Repositorio:** `gorka-es/nombres`.
 
-**Rama `local`:** debe permanecer intacta.
+**Rama de trabajo:** `tests-componentes`.
 
-**Estado de la aplicación:** la versión funcional está protegida en la rama de trabajo y se están ampliando las pruebas automatizadas.
+**Rama protegida:** `local`. No modificar.
 
-### Trabajo completado
+### Estado de la aplicación
 
-- Migración de partidas y elecciones a Supabase.
-- Arquitectura de dependencias preparada para inyectar los cinco repositorios.
-- `InvitacionesRepository` incorporado a `AppDependencies`.
-- Cinco fakes de repositorios implementados y probados.
-- Pruebas de componentes de `AccesoScreen`, `PerfilScreen` e `InicioScreen`.
-- Catálogo de componentes actualizado con 24 pruebas superadas.
+- Flutter conectado a Supabase.
+- Autenticación y perfiles gestionados mediante Supabase.
+- Partidas y elecciones persistidas en Supabase.
+- Catálogo de nombres cargado desde la tabla `names`.
+- Repositorios preparados para inyección de dependencias.
+- Funcionalidades de invitación y unión a partidas contempladas en la aplicación y en las pruebas.
+
+### Estado de calidad
+
+- Pruebas de componentes implementadas para los grupos documentados.
 - Última validación global confirmada: 66/66 tests y `flutter analyze` sin incidencias.
+- Estrategia de pruebas actualizada para contemplar cuatro suites: componentes, integración Supabase, E2E y regresión.
+- Plan E2E documentado con 24 casos.
+- No existe todavía un proyecto Supabase independiente de staging.
+- No existe todavía una suite específica de integración Supabase.
 
 ### Trabajo en curso
 
-**Fase 4 — Revisión técnica de los 24 casos E2E.**
+**Revisión técnica de los 24 casos E2E.**
 
-Antes de implementar E2E hay que:
-1. Revisar individualmente los 24 casos del documento `plan_de_pruebas_e2e.md`.
-2. Confirmar que cada escenario y resultado esperado corresponde al código actual.
-3. Identificar qué casos pueden ejecutarse con repositorios fake.
-4. Identificar cuáles requieren Supabase real.
-5. Comprobar qué selectores y claves (`Key`) hacen falta.
+Hay que:
+1. Contrastar cada caso con el código actual.
+2. Corregir escenarios y resultados esperados que no coincidan con la implementación.
+3. Clasificar los casos según sus dependencias.
+4. Identificar los selectores y las claves `Key` necesarios.
+5. Aprobar la clasificación antes de implementar los tests.
 
-### Decisión sobre Supabase
+### Siguiente paso
 
-Actualmente solo existe el proyecto Supabase utilizado por la aplicación.
+Completar la revisión del plan E2E y actualizar `docs/plan_de_pruebas_e2e.md` con las conclusiones.
 
-No se utilizará ese proyecto para pruebas automatizadas destructivas.
+Después se implementarán los E2E controlados. La preparación de Supabase staging y las pruebas contra backend real se abordarán en las fases posteriores.
 
-Se implementarán primero los E2E controlados, con dependencias inyectadas y repositorios fake.
-
-Las pruebas que necesiten persistencia, RLS, RPC o Realtime quedarán pendientes hasta disponer de un segundo proyecto Supabase independiente para staging.
-
-### Próximos pasos
-
-1. Terminar la revisión técnica de los 24 casos E2E.
-2. Actualizar `plan_de_pruebas_e2e.md` con la clasificación y los cambios aprobados.
-3. Aprobar el plan definitivo.
-4. Implementar los E2E controlados.
-5. Preparar Supabase staging antes de implementar las pruebas contra backend real.
-6. Diseñar la suite de regresión.
-7. Configurar la integración continua sin alterar el workflow de despliegue existente.
-
-No comenzar la implementación E2E hasta cerrar la revisión y aprobar la clasificación de los casos.
+No comenzar una fase posterior si existen defectos bloqueantes o decisiones pendientes en la anterior.
 
