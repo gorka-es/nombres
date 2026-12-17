@@ -16,6 +16,10 @@ import 'package:nombres/repositories/partidas_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:nombres/models/nombre.dart';
 import 'package:nombres/repositories/nombres_repository.dart';
+import 'package:nombres/screens/inicio_screen.dart';
+
+import '../support/fakes/fake_partidas_repository.dart';
+import '../support/fakes/fake_elecciones_repository.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final StreamController<void> _cambiosController =
@@ -238,16 +242,26 @@ void main() {
 
   group('Bloque 1 - MiAplicacion', () {
     late _FakeAuthRepository authRepo;
+    late FakePartidasRepository partidasRepo;
+    late FakeEleccionesRepository eleccionesRepo;
     late AppDependencies dependencies;
 
     setUp(() {
       authRepo = _FakeAuthRepository();
+      partidasRepo = FakePartidasRepository();
+      eleccionesRepo = FakeEleccionesRepository();
+
       dependencies = AppDependencies(
-        partidas: _FakePartidasRepository(),
-        elecciones: _FakeEleccionesRepository(),
+        partidas: partidasRepo,
+        elecciones: eleccionesRepo,
         nombres: _FakeNombresRepository(),
         auth: authRepo,
       );
+    });
+
+    tearDown(() async {
+      authRepo.dispose();
+      await eleccionesRepo.dispose();
     });
 
     tearDown(() {
@@ -324,7 +338,7 @@ void main() {
     );
 
     testWidgets(
-      'MiAplicacion muestra pantalla de error y permite reintentar si falla cargarPartidas o cargarElecciones',
+      'MiAplicacion muestra error y permite reintentar si falla cargarPartidas',
       (WidgetTester tester) async {
         authRepo.configurarSesion(
           autenticado: true,
@@ -333,24 +347,75 @@ void main() {
           emitirEvento: false,
         );
 
+        partidasRepo.errorCargarPartidas = Exception(
+          'Fallo al cargar partidas',
+        );
+
         await tester.pumpWidget(
           MiAplicacion(nombreGuardado: null, dependencies: dependencies),
         );
         await _bombearFrames(tester);
 
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(
+          find.text('No se han podido cargar tus partidas.'),
+          findsOneWidget,
+        );
+        expect(find.text('Volver a intentar'), findsOneWidget);
+        expect(partidasRepo.llamadasCargarPartidas, 1);
 
-        final hayBotonReintentar = find
-            .text('Volver a intentar')
-            .evaluate()
-            .isNotEmpty;
-        if (hayBotonReintentar) {
-          await tester.tap(find.text('Volver a intentar'));
-          await _bombearFrames(tester);
-          expect(find.text('Volver a intentar'), findsNothing);
-        }
+        partidasRepo.errorCargarPartidas = null;
 
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        await tester.tap(find.text('Volver a intentar'));
+        await _bombearFrames(tester);
+
+        expect(partidasRepo.llamadasCargarPartidas, 2);
+        expect(
+          find.text('No se han podido cargar tus partidas.'),
+          findsNothing,
+        );
+        expect(find.text('¡Hola, Ana!'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'MiAplicacion muestra error y permite reintentar si falla cargarElecciones',
+      (WidgetTester tester) async {
+        authRepo.configurarSesion(
+          autenticado: true,
+          usuarioId: 'user-1',
+          nombrePerfil: 'Ana',
+          emitirEvento: false,
+        );
+
+        eleccionesRepo.errorCargarElecciones = Exception(
+          'Fallo al cargar elecciones',
+        );
+
+        await tester.pumpWidget(
+          MiAplicacion(nombreGuardado: null, dependencies: dependencies),
+        );
+        await _bombearFrames(tester);
+
+        expect(
+          find.text('No se han podido cargar tus partidas.'),
+          findsOneWidget,
+        );
+        expect(find.text('Volver a intentar'), findsOneWidget);
+        expect(partidasRepo.llamadasCargarPartidas, 1);
+        expect(eleccionesRepo.llamadasCargarElecciones, 1);
+
+        eleccionesRepo.errorCargarElecciones = null;
+
+        await tester.tap(find.text('Volver a intentar'));
+        await _bombearFrames(tester);
+
+        expect(partidasRepo.llamadasCargarPartidas, 2);
+        expect(eleccionesRepo.llamadasCargarElecciones, 2);
+        expect(
+          find.text('No se han podido cargar tus partidas.'),
+          findsNothing,
+        );
+        expect(find.text('¡Hola, Ana!'), findsOneWidget);
       },
     );
 
