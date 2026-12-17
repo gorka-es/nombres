@@ -741,5 +741,50 @@ void main() {
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
+
+    testWidgets('UNR-013 configura correctamente la entrada del código', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      final campo = tester.widget<TextField>(
+        find.byKey(const ValueKey('unirse_codigo')),
+      );
+
+      expect(campo.maxLength, 20);
+      expect(campo.textCapitalization, TextCapitalization.characters);
+      expect(campo.autocorrect, isFalse);
+      expect(campo.enableSuggestions, isFalse);
+      expect(campo.enabled, isTrue);
+    });
   });
 }
