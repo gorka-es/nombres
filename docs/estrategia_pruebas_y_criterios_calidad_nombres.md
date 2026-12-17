@@ -36,7 +36,14 @@ La estrategia debe ser:
 
 ## 2. Suites de pruebas
 
-El proyecto tendrá tres suites funcionales diferenciadas. Los tests unitarios técnicos de lógica y repositorios pueden servir de apoyo, pero no constituyen una cuarta suite funcional.
+El proyecto tendrá cuatro suites funcionales diferenciadas:
+
+1. Pruebas de componentes.
+2. Pruebas de integración Supabase.
+3. Pruebas E2E (End-to-End).
+4. Pruebas de regresión.
+
+Los tests unitarios técnicos de lógica pueden servir de apoyo a estas suites, sin constituir una suite funcional independiente.
 
 ### 2.1. Pruebas de componentes
 
@@ -97,8 +104,44 @@ test/
 
 La estructura es orientativa. Solo se crearán directorios y archivos cuando haya pruebas reales que ubicar en ellos.
 
+### 2.2. Pruebas de integración Supabase
 
-### 2.2. Pruebas E2E (End-to-End)
+**Propósito:** comprobar que los repositorios y adaptadores reales de la aplicación se comunican correctamente con Supabase, reciben y transforman los datos esperados y ejecutan las operaciones de backend conforme a las reglas definidas.
+
+Estas pruebas se diferencian de las pruebas de componentes porque no utilizan fakes para sustituir el backend. Se utilizan las implementaciones reales de los repositorios y un proyecto Supabase independiente destinado a pruebas.
+
+Ubicación prevista: `integration_test/` o una estructura específica de integración que se decidirá al implementar la suite.
+
+Áreas de comprobación:
+
+- Lectura de datos desde las tablas de Supabase.
+- Transformación y clasificación de los datos recibidos.
+- Inserción, actualización y eliminación de registros.
+- Comportamiento de las políticas RLS según el usuario y sus permisos.
+- Ejecución y resultados de las funciones RPC utilizadas por la aplicación.
+- Persistencia de los cambios en el backend.
+- Comportamiento ante errores de conexión, consulta o permisos.
+- Suscripciones y eventos Realtime, cuando corresponda.
+
+Criterios:
+
+- Se utilizarán los repositorios Supabase reales, no sus fakes.
+- Se ejecutarán contra un proyecto Supabase independiente de pruebas.
+- Los datos de prueba deberán ser identificables y estar aislados.
+- Cada prueba limpiará únicamente los datos que ella misma haya creado.
+- No se utilizarán credenciales ni datos personales de producción.
+- Una prueba con fake no se considerará evidencia de que la integración con Supabase funciona.
+
+La implementación será progresiva, comenzando por `NombresSupabaseRepository` y ampliándose después a los demás repositorios.
+
+Estado actual:
+
+- La aplicación ya dispone de repositorios Supabase.
+- No existe todavía una suite específica de integración Supabase.
+- No existe todavía un proyecto Supabase independiente para pruebas.
+- La implementación queda pendiente hasta preparar ese entorno.
+
+### 2.3. Pruebas E2E (End-to-End)
 
 **Propósito:** comprobar flujos completos desde la perspectiva del usuario, atravesando pantallas, navegación, repositorios y, cuando corresponda, persistencia.
 
@@ -138,7 +181,7 @@ Criterios generales:
 
     
 
-### 2.3. Pruebas de regresión
+### 2.4. Pruebas de regresión
 
 **Propósito:** ejecutar un conjunto reducido y rápido de pruebas críticas para detectar que un defecto corregido o una funcionalidad esencial vuelve a fallar.
 
@@ -355,9 +398,12 @@ Criterios de aceptación de un cambio:
 
 Si una comprobación falla, detener el avance, identificar la causa y corregirla antes de continuar.
 
-## 8. Estrategia de Supabase para E2E
+## 8. Estrategia de Supabase para pruebas de integración y E2E
 
-Se distinguirán claramente dos niveles:
+Se distinguirán dos tipos de pruebas que utilizan el backend real:
+
+- **Integración Supabase:** comprueba repositorios y adaptadores individualmente contra el backend.
+- **E2E con backend real:** comprueba flujos completos de usuario que atraviesan la aplicación y el backend.
 
 ### Nivel controlado
 
@@ -408,14 +454,11 @@ La automatización se abordará después de disponer de suites fiables.
 La CI debería separar, al menos, estos trabajos:
 
 1. **Análisis estático:** `flutter analyze`.
-    
 2. **Componentes y unitarios:** `flutter test`.
-    
-3. **E2E controlados:** solo cuando el runner y las dependencias estén configurados.
-    
-4. **E2E con Supabase staging:** trabajo separado, con secretos y condiciones de ejecución protegidos.
-    
-5. **Despliegue:** no debe confundirse con la validación de calidad.
+3. **Integración Supabase:** pruebas contra el proyecto de staging, con secretos y condiciones de ejecución protegidos.
+4. **E2E controlados:** solo cuando el runner y las dependencias estén configurados.
+5. **E2E con Supabase staging:** trabajo separado, con secretos y condiciones de ejecución protegidos.
+6. **Despliegue:** no debe confundirse con la validación de calidad.
     
 
 El workflow actual de despliegue debe revisarse antes de integrar los nuevos trabajos. La rama y versión de Flutter configuradas en CI deben corresponderse con la estrategia de ramas y el SDK que se decida mantener. No modificar el despliegue como efecto colateral de añadir tests sin comprobar primero su funcionamiento.
