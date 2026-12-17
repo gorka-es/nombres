@@ -619,5 +619,75 @@ void main() {
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
+
+    testWidgets('UNR-011 conserva el código cuando falla la aceptación', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.errorAceptarInvitacion = Exception(
+        'Error de prueba',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      final campoCodigo = find.byKey(const ValueKey('unirse_codigo'));
+
+      await tester.enterText(campoCodigo, 'ABCD1234EFGH5678IJKL');
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+
+      expect(
+        find.text(
+          'No se ha podido aceptar la invitación. '
+          'Comprueba que el código sea correcto y que siga vigente.',
+        ),
+        findsOneWidget,
+      );
+
+      expect(
+        tester.widget<TextField>(campoCodigo).controller!.text,
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      expect(tester.widget<TextField>(campoCodigo).enabled, isTrue);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('unirse_confirmar')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
   });
 }
