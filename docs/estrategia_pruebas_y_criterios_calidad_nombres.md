@@ -471,6 +471,9 @@ La CI debería separar, al menos, estos trabajos:
 
 El workflow actual de despliegue debe revisarse antes de integrar los nuevos trabajos. La rama y versión de Flutter configuradas en CI deben corresponderse con la estrategia de ramas y el SDK que se decida mantener. No modificar el despliegue como efecto colateral de añadir tests sin comprobar primero su funcionamiento.
 
+El orden de estos trabajos en CI describe la organización de la validación automatizada, no el orden temporal de implementación de las suites.
+
+El orden de desarrollo será el establecido en el apartado 10, comenzando por los E2E controlados y preparando posteriormente Supabase staging y las pruebas de integración con backend real.
 
 ## 10. Orden de implementación acordado
 

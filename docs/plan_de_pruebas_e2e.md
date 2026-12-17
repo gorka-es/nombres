@@ -168,12 +168,17 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Severidad:** Funcional
 * **Módulos involucrados:** `InicioScreen`, `NuevaPartidaScreen`, `PartidasRepository`
 * **Precondición:** Usuario en `InicioScreen` con 0 partidas.
-* **Acción / Entrada:** Abrir flujo de nueva partida (`'¿Qué tipo de nombres buscas?'`) y volver atrás en selección de género; repetir seleccionando género y cerrando/cancelando antes de confirmar creación.
+* **Acción / Entrada:**
+  1. Abrir el flujo de nueva partida y volver atrás desde la selección de género.
+  2. Repetir el flujo, seleccionar un género y cerrar el diálogo de inclusión de nombres Unisex sin elegir ninguna opción.
+  3. Comprobar también que elegir «No, gracias» no cancela la creación, sino que continúa con `incluirUnisex == false`.
+
 * **Resultado esperado:**
-- El usuario puede abandonar el flujo antes de confirmar la creación de la partida.
-- En el diálogo final se ofrecen las opciones de asignar un nombre automático o crear la partida.
-- El diálogo final no dispone de un botón específico de cancelación.
-- Si el usuario no confirma ninguna de las opciones, no se crea la partida.
+  * Si se abandona la selección de género, no se crea ninguna partida.
+  * Si se cierra el diálogo de Unisex sin elegir opción, no se crea ninguna partida.
+  * Elegir «No, gracias» permite continuar con la creación sin nombres Unisex.
+  * El diálogo final de nombre no dispone de botón de cancelación y no permite cerrarlo pulsando fuera.
+  * Las opciones de nombre automático y creación personalizada se comprueban en E2E-12.
 
 #### `E2E-12` — `E2E_nueva_partida_crea_con_nombre_manual_o_automatico`
 * **Severidad:** Bloqueante
@@ -248,13 +253,19 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 #### `E2E-19` — `E2E_guardados_muestra_secciones_coincidencias_y_estados`
 * **Severidad:** Funcional
 * **Módulos involucrados:** `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `EleccionesRepository`
-* **Precondición:** Partida compartida con elecciones propias (`meGusta`/`favorito`), coincidencias entre ≥2 participantes, y escenario sin datos / con error.
+* **Precondición:**
+  * Escenario principal: partida compartida con al menos dos participantes y elecciones positivas que generan coincidencias.
+  * Escenario vacío: partida sin favoritos propios o sin coincidencias.
+  * Escenario de error: repositorio configurado para provocar un error durante la carga.
 * **Acción / Entrada:** Abrir `NombresGuardadosScreen`, alternar entre sección de favoritos propios y coincidencias, y probar estados vacío y de error.
 * **Resultado esperado:**
-- En la pantalla de nombres guardados se puede alternar entre Mis favoritos y Coincidencias.
-- La comparación detallada permite consultar las elecciones de los participantes.
-- El acceso a la comparación detallada solo está disponible cuando existen coincidencias.
-- Los datos mostrados deben corresponder a las elecciones actuales de los participantes.
+  * En la pantalla de nombres guardados se puede alternar entre Mis favoritos y Coincidencias.
+  * Se muestran correctamente los favoritos propios y las coincidencias.
+  * Cuando no existen datos, se muestra el estado vacío correspondiente.
+  * Si falla la carga, se muestra un error controlado y se permite reintentar.
+  * El acceso a la comparación detallada solo está disponible cuando existen coincidencias.
+  * La comparación permite consultar las elecciones de los participantes.
+  * Los datos mostrados deben corresponder a las elecciones actuales.
 
 #### `E2E-20` — `E2E_guardados_permite_cambiar_o_eliminar_eleccion_por_gesto`
 * **Severidad:** Funcional
@@ -298,20 +309,29 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
   1. Pulsar unirse a partida cuando `invitacionesRepository == null` o `usuarioId == null`.
   2. Con dependencias válidas, introducir código vacío o de longitud inválida y confirmar; luego introducir código válido de 20 caracteres (con espacios/minúsculas) y confirmar.
 * **Resultado esperado:**
-- Si no está disponible el repositorio de invitaciones, la opción para unirse a una partida aparece deshabilitada.
-- El usuario no puede iniciar el proceso de unión.
-- No se espera ningún mensaje de error al pulsar el botón, puesto que no está habilitado.
+  * Si `invitacionesRepository == null`, el botón «Unirme a una partida» aparece deshabilitado.
+  * Si el repositorio está disponible pero `usuarioId == null`, el botón sigue habilitado, pero al intentar unirse se muestra un mensaje indicando que no se puede procesar la invitación.
+  * Con dependencias válidas, un código vacío o cuya longitud no sea de 20 caracteres muestra un error de validación y no llama al repositorio.
+  * Un código de 20 caracteres se normaliza eliminando espacios exteriores y convirtiendo las letras a mayúsculas.
+  * Si el código es válido, se invoca `aceptarInvitacion`.
+  * Si la aceptación tiene éxito, se cierra el diálogo, se actualizan las partidas y elecciones y se muestra la confirmación.
+  * Si la aceptación falla, se muestra un mensaje de error y se permite corregir el código o reintentar.
 
 #### `E2E-24` — `E2E_realtime_actualiza_guardados_y_coincidencias_sin_colision`
 * **Severidad:** Funcional
 * **Módulos involucrados:** `NombresGuardadosScreen`, `ComparacionCoincidenciasScreen`, `EleccionesRepository`
 * **Precondición:** Usuario con `NombresGuardadosScreen` o `ComparacionCoincidenciasScreen` abierta y suscripción activa a cambios de elecciones.
-* **Acción / Entrada:** Emitir un evento externo de cambio en `name_choices` mientras la pantalla está en reposo, y emitir otro mientras `_procesandoAccion` o `_cargandoDatos` está en curso.
+* **Acción / Entrada:**
+  1. Abrir `NombresGuardadosScreen` y emitir un evento Realtime mientras está cargando datos.
+  2. Repetir mientras se está procesando una modificación o eliminación de elección.
+  3. Abrir `ComparacionCoincidenciasScreen` y emitir un evento Realtime mientras está cargando datos.
+  4. Comprobar que se procesan las recargas pendientes.
+
 * **Resultado esperado:**
-- Los cambios realizados por otros participantes deben reflejarse en la interfaz mediante las actualizaciones en tiempo real.
-- La pantalla de nombres guardados evita solapar recargas y acciones, y puede dejar una recarga pendiente para ejecutarla posteriormente.
-- La pantalla de comparación controla que no se inicie una nueva carga mientras ya está cargando datos.
-- Se debe comprobar que los cambios recibidos no provocan recargas simultáneas ni estados inconsistentes.
+  * Ambas pantallas evitan iniciar una nueva carga mientras ya existe una carga en curso.
+  * `NombresGuardadosScreen` también evita solapar recargas con acciones de usuario mediante `_procesandoAccion`.
+  * Las dos pantallas pueden dejar una recarga pendiente y ejecutarla cuando finaliza la operación en curso.
+  * Los cambios recibidos se reflejan en la interfaz sin perder actualizaciones ni provocar recargas simultáneas.
 
 ---
 

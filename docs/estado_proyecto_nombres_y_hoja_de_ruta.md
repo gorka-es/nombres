@@ -162,7 +162,7 @@ Las elecciones se guardan en `name_choices`, identificadas por partida, usuario 
 - Las elecciones se recuperan al volver a entrar en una partida.
 - Se pueden eliminar elecciones.
 
-Las elecciones son por usuario, aunque en el futuro varios usuarios puedan participar en una misma partida.
+Las elecciones son independientes por usuario, también cuando varios usuarios participan en una misma partida compartida.
 
 ### Catálogo de nombres — migrado a Supabase
 
@@ -233,13 +233,26 @@ La aplicación obtiene el catálogo desde esta tabla de Supabase.
 - Clave primaria compuesta (`game_id`, `user_id`, `name_id`).
 - Relación con `game_members(game_id,user_id)`.
 
-### Seguridad RLS y limitación actual de miembros
+### Seguridad RLS y acceso de miembros
 
-Las políticas se ajustaron para evitar recursión entre `games` y `game_members`.
+La aplicación dispone de un flujo de invitaciones mediante código:
 
-Actualmente, la consulta de partidas está restringida al creador (`games.created_by = auth.uid()`) y la política de lectura de membresías permite al usuario ver su propia fila de `game_members`. La inserción de membresía permite al creador añadir su propia pertenencia.
+- El propietario puede generar, consultar, regenerar y revocar invitaciones.
+- Otro usuario puede aceptar una invitación.
+- Las partidas compartidas se recuperan mediante `PartidasSupabaseRepository`.
+- El repositorio consulta las partidas accesibles al usuario y obtiene su propietario desde `created_by`.
+- Las elecciones permanecen separadas por usuario.
 
-Esto significa que **la estructura de miembros existe, pero compartir partidas con otros usuarios todavía no está implementado**. Antes de habilitar invitaciones habrá que diseñar y revisar cuidadosamente las políticas RLS para permitir acceso a miembros autorizados sin reintroducir recursión ni abrir datos de otros usuarios.
+La consulta de partidas no filtra explícitamente por `created_by` en el repositorio. La visibilidad de las partidas propias y compartidas depende de las políticas RLS de Supabase.
+
+**Pendiente de validación:**
+- Auditar las políticas RLS reales del proyecto Supabase.
+- Verificar que un miembro autorizado puede consultar la partida y sus datos.
+- Verificar que un usuario no puede acceder a partidas ajenas sin invitación.
+- Comprobar los permisos de propietario y miembro.
+- Repetir las comprobaciones con dos cuentas en un proyecto Supabase independiente.
+
+El código de la aplicación contempla partidas compartidas, pero esto no sustituye la validación independiente de las políticas de seguridad del backend.
 
 ---
 
