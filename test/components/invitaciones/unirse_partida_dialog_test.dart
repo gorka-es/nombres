@@ -550,5 +550,74 @@ void main() {
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
+
+    testWidgets('UNR-010 limpia el error de validación al corregir el código', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      final campoCodigo = find.byKey(const ValueKey('unirse_codigo'));
+
+      await tester.enterText(campoCodigo, 'CODIGO-CORTO');
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('El código debe tener exactamente 20 caracteres.'),
+        findsOneWidget,
+      );
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
+
+      await tester.tap(campoCodigo);
+      await tester.enterText(campoCodigo, 'ABCD1234EFGH5678IJKL');
+      await tester.pump();
+
+      expect(
+        find.text('El código debe tener exactamente 20 caracteres.'),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(
+        invitacionesRepository.ultimoCodigoAceptado,
+        'ABCD1234EFGH5678IJKL',
+      );
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
   });
 }
