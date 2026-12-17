@@ -323,5 +323,67 @@ void main() {
         isFalse,
       );
     });
+
+    testWidgets('INV-006 cancelar revocación mantiene activa la invitación', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEST-1234'), findsOneWidget);
+      expect(find.text('Revocar'), findsOneWidget);
+
+      await tester.tap(find.text('Revocar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Revocar invitación'), findsOneWidget);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      // No debe haberse llamado al repositorio.
+      expect(invitacionesRepository.llamadasRevocarInvitacion, 0);
+
+      // La invitación sigue activa.
+      expect(find.text('TEST-1234'), findsOneWidget);
+      expect(find.text('Esta invitación ya no está activa.'), findsNothing);
+      expect(find.text('Revocar'), findsOneWidget);
+      expect(find.text('Copiar'), findsOneWidget);
+      expect(find.text('Nuevo código'), findsNothing);
+
+      expect(
+        invitacionesRepository.invitacionesActuales[partida.uuid]!.estaActiva,
+        isTrue,
+      );
+    });
   });
 }
