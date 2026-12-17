@@ -265,14 +265,32 @@ La cifra de tests debe actualizarse cuando se realice una nueva ejecución globa
 
 ### Pruebas E2E
 
-Existe un plan con 24 casos E2E distribuidos en cuatro bloques:
+Existe un plan documentado con 24 casos E2E distribuidos en cuatro bloques:
 
 1. Acceso, perfil y ciclo de vida de sesión.
 2. Gestión de partidas.
 3. Selección de nombres, elecciones y nombres guardados.
 4. Invitaciones, unión a partidas y sincronización.
 
-La revisión técnica de estos casos está en curso. Antes de implementarlos hay que comprobar que los escenarios y resultados esperados coinciden con el código actual y clasificar sus dependencias.
+**Estado de la revisión técnica: completada.**
+
+Se han contrastado los 24 casos con la implementación actual y se han actualizado los resultados esperados que no coincidían con el comportamiento real.
+
+Casos ajustados:
+- E2E-06: precisión del tratamiento de errores durante la carga inicial.
+- E2E-10: identificación de la ausencia de tratamiento de errores y reintento en la carga de partidas de `InicioScreen`.
+- E2E-11: aclaración del comportamiento de cancelación durante la creación de partidas.
+- E2E-19: diferenciación entre nombres guardados y comparación detallada de coincidencias.
+- E2E-23: aclaración del comportamiento cuando no está disponible `InvitacionesRepository`.
+- E2E-24: diferenciación del control de recargas simultáneas entre las dos pantallas.
+
+La revisión ha identificado dos aspectos que requieren atención:
+- E2E-10: implementar un estado de error controlado y una opción de reintento en la carga de partidas.
+- E2E-23: comprobar el comportamiento de unión cuando las dependencias están disponibles, además del caso en que el repositorio no está disponible.
+
+**Importante:** los 24 casos constituyen una especificación de pruebas. Todavía no existe una suite `integration_test/` implementada ni se han ejecutado estos flujos como una suite E2E completa.
+
+Antes de implementar las pruebas habrá que terminar de concretar su clasificación, las dependencias y los selectores estables necesarios.
 
 ### Integración Supabase
 
@@ -297,24 +315,23 @@ El trabajo actual está centrado en completar la estrategia de calidad y las pru
 
 ### Fase 1 — Revisión técnica de los 24 casos E2E
 
-**Estado: en curso.**
+**Estado: revisión funcional completada.**
 
-Revisar individualmente los casos de `docs/plan_de_pruebas_e2e.md` para:
+Se han contrastado los 24 casos del plan E2E con el código de la rama `tests-componentes`.
 
-- Confirmar que cada escenario corresponde al comportamiento actual de la aplicación.
-- Comprobar que los resultados esperados son correctos.
-- Identificar las pantallas, repositorios y servicios implicados.
-- Clasificar cada caso según sus dependencias.
-- Identificar los selectores y las claves `Key` que sean necesarios.
-- Detectar casos duplicados, incompletos o que deban reformularse.
+La revisión ha permitido:
+- Confirmar los comportamientos que coinciden con la implementación.
+- Corregir los resultados esperados que no reflejaban el comportamiento real.
+- Identificar las carencias funcionales que deben resolverse antes de considerar superados determinados casos.
+- Diferenciar los comportamientos de pantallas que inicialmente estaban descritos de forma demasiado genérica.
 
-La clasificación distinguirá entre:
-- E2E controlados con fakes o dependencias inyectadas.
-- Pruebas que necesitan Supabase real.
-- Pruebas que requieren dos usuarios.
-- Pruebas que dependen de RPC o Realtime.
+Quedan identificados como aspectos pendientes:
+- E2E-10: gestión de errores y reintento en la carga de partidas.
+- E2E-23: completar la comprobación del flujo de unión con dependencias disponibles.
 
-No implementar los E2E hasta cerrar y aprobar esta revisión.
+Antes de implementar los tests habrá que completar la clasificación de dependencias de cada caso y concretar los selectores y las claves `Key` necesarios.
+
+No implementar los E2E hasta cerrar esta preparación.
 
 ### Fase 2 — Implementación de E2E controlados
 
@@ -397,50 +414,26 @@ Revisar el workflow de despliegue existente antes de introducir cambios. No alte
 ---
 
 
-## 8. Punto exacto para retomar
-
-**Proyecto:** Aplicación elección nombre.
-
-**Repositorio:** `gorka-es/nombres`.
-
-**Rama de trabajo:** `tests-componentes`.
-
-**Rama protegida:** `local`. No modificar.
-
-### Estado de la aplicación
-
-- Flutter conectado a Supabase.
-- Autenticación y perfiles gestionados mediante Supabase.
-- Partidas y elecciones persistidas en Supabase.
-- Catálogo de nombres cargado desde la tabla `names`.
-- Repositorios preparados para inyección de dependencias.
-- Funcionalidades de invitación y unión a partidas contempladas en la aplicación y en las pruebas.
-
-### Estado de calidad
-
-- Pruebas de componentes implementadas para los grupos documentados.
-- Última validación global confirmada: 66/66 tests y `flutter analyze` sin incidencias.
-- Estrategia de pruebas actualizada para contemplar cuatro suites: componentes, integración Supabase, E2E y regresión.
-- Plan E2E documentado con 24 casos.
-- No existe todavía un proyecto Supabase independiente de staging.
-- No existe todavía una suite específica de integración Supabase.
-
 ### Trabajo en curso
 
-**Revisión técnica de los 24 casos E2E.**
+**Preparación para la implementación de pruebas E2E.**
 
-Hay que:
-1. Contrastar cada caso con el código actual.
-2. Corregir escenarios y resultados esperados que no coincidan con la implementación.
-3. Clasificar los casos según sus dependencias.
-4. Identificar los selectores y las claves `Key` necesarios.
-5. Aprobar la clasificación antes de implementar los tests.
+La revisión funcional de los 24 casos está completada y el documento `docs/plan_de_pruebas_e2e.md` está actualizado.
+
+Se han identificado dos aspectos pendientes en la implementación:
+- E2E-10: tratamiento de errores y reintento en la carga de partidas.
+- E2E-23: completar la validación del flujo de unión con dependencias disponibles.
 
 ### Siguiente paso
 
-Completar la revisión del plan E2E y actualizar `docs/plan_de_pruebas_e2e.md` con las conclusiones.
+Completar la clasificación de los 24 casos E2E según sus dependencias:
 
-Después se implementarán los E2E controlados. La preparación de Supabase staging y las pruebas contra backend real se abordarán en las fases posteriores.
+- E2E controlados con fakes o dependencias inyectadas.
+- Casos que requieren Supabase real.
+- Casos que requieren dos usuarios.
+- Casos que dependen de RPC o Realtime.
 
-No comenzar una fase posterior si existen defectos bloqueantes o decisiones pendientes en la anterior.
+Identificar también los selectores y las claves `Key` necesarios.
+
+Después se implementarán primero los E2E controlados. La preparación de Supabase staging y las pruebas contra backend real se abordarán en las fases posteriores.
 

@@ -118,8 +118,10 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Precondición:** Usuario autenticado con perfil válido (`"Laura"`), pero falla la carga inicial de partidas o elecciones.
 * **Acción / Entrada:** Arrancar la app, verificar el estado de error y pulsar `'Volver a intentar'` tras restablecer el repositorio.
 * **Resultado esperado:**
-  * Se presenta estado de error recuperable con acción de reintento.
-  * Al reintentar, se recargan partidas y elecciones y se muestra `InicioScreen`.
+- Si falla la carga inicial de partidas o elecciones, se muestra un mensaje de error.
+- El usuario puede volver a intentar la carga.
+- Si el reintento funciona, se muestran las partidas y los datos correspondientes.
+- El mensaje de error es genérico y actualmente no distingue qué operación ha fallado.
 
 #### `E2E-07` — `E2E_sesion_limpia_cache_al_cambiar_usuario_o_salir`
 * **Severidad:** Bloqueante
@@ -158,7 +160,9 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Precondición:** Usuario autenticado con una o más partidas registradas (y escenario alternativo de error en carga).
 * **Acción / Entrada:** Abrir `InicioScreen` y verificar listado; probar recuperación si la carga inicial falla.
 * **Resultado esperado:**
-  * Se listan las partidas con su nombre, contador (`1 partida` / `N partidas`) y acción de apertura, y ante fallo de carga se maneja sin excepción no controlada.
+- Actualmente, la carga de partidas no dispone de un estado de error controlado ni de una opción para reintentar.
+- Si se produce un error durante la carga, el comportamiento no está gestionado adecuadamente.
+- Este caso queda pendiente de implementación antes de considerarse superado.
 
 #### `E2E-11` — `E2E_nueva_partida_cancela_en_genero_o_unisex`
 * **Severidad:** Funcional
@@ -166,7 +170,10 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Precondición:** Usuario en `InicioScreen` con 0 partidas.
 * **Acción / Entrada:** Abrir flujo de nueva partida (`'¿Qué tipo de nombres buscas?'`) y volver atrás en selección de género; repetir seleccionando género y cerrando/cancelando antes de confirmar creación.
 * **Resultado esperado:**
-  * No se invoca `crearPartida` en ningún caso y la lista de `InicioScreen` permanece intacta.
+- El usuario puede abandonar el flujo antes de confirmar la creación de la partida.
+- En el diálogo final se ofrecen las opciones de asignar un nombre automático o crear la partida.
+- El diálogo final no dispone de un botón específico de cancelación.
+- Si el usuario no confirma ninguna de las opciones, no se crea la partida.
 
 #### `E2E-12` — `E2E_nueva_partida_crea_con_nombre_manual_o_automatico`
 * **Severidad:** Bloqueante
@@ -244,8 +251,10 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Precondición:** Partida compartida con elecciones propias (`meGusta`/`favorito`), coincidencias entre ≥2 participantes, y escenario sin datos / con error.
 * **Acción / Entrada:** Abrir `NombresGuardadosScreen`, alternar entre sección de favoritos propios y coincidencias, y probar estados vacío y de error.
 * **Resultado esperado:**
-  * Muestra `'Todavía no tienes nombres guardados.'` o `'Todavía no hay coincidencias.'` cuando cada sección está vacía.
-  * Cuando hay datos, muestra las tarjetas correspondientes y maneja fallos de carga mostrando el icono y mensaje de error.
+- En la pantalla de nombres guardados se puede alternar entre Mis favoritos y Coincidencias.
+- La comparación detallada permite consultar las elecciones de los participantes.
+- El acceso a la comparación detallada solo está disponible cuando existen coincidencias.
+- Los datos mostrados deben corresponder a las elecciones actuales de los participantes.
 
 #### `E2E-20` — `E2E_guardados_permite_cambiar_o_eliminar_eleccion_por_gesto`
 * **Severidad:** Funcional
@@ -289,9 +298,9 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
   1. Pulsar unirse a partida cuando `invitacionesRepository == null` o `usuarioId == null`.
   2. Con dependencias válidas, introducir código vacío o de longitud inválida y confirmar; luego introducir código válido de 20 caracteres (con espacios/minúsculas) y confirmar.
 * **Resultado esperado:**
-  * Sin dependencias/usuario, muestra `SnackBar` `'No se puede procesar la invitación en este momento.'`.
-  * Con código inválido, muestra validación sin llamar al backend.
-  * Con código válido, normaliza a mayúsculas sin espacios, ejecuta `aceptarInvitacion` y recarga la nueva partida compartida en `InicioScreen` mostrando `'Te has unido a «...».'`.
+- Si no está disponible el repositorio de invitaciones, la opción para unirse a una partida aparece deshabilitada.
+- El usuario no puede iniciar el proceso de unión.
+- No se espera ningún mensaje de error al pulsar el botón, puesto que no está habilitado.
 
 #### `E2E-24` — `E2E_realtime_actualiza_guardados_y_coincidencias_sin_colision`
 * **Severidad:** Funcional
@@ -299,8 +308,10 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 * **Precondición:** Usuario con `NombresGuardadosScreen` o `ComparacionCoincidenciasScreen` abierta y suscripción activa a cambios de elecciones.
 * **Acción / Entrada:** Emitir un evento externo de cambio en `name_choices` mientras la pantalla está en reposo, y emitir otro mientras `_procesandoAccion` o `_cargandoDatos` está en curso.
 * **Resultado esperado:**
-  * En reposo, recarga silenciosamente (`mostrarCarga: false`) conservando `_nombreActual?.id` si sigue presente.
-  * Durante una acción en curso, marca `_recargaPendiente` y ejecuta la recarga al finalizar sin solapar peticiones ni romper la UI.
+- Los cambios realizados por otros participantes deben reflejarse en la interfaz mediante las actualizaciones en tiempo real.
+- La pantalla de nombres guardados evita solapar recargas y acciones, y puede dejar una recarga pendiente para ejecutarla posteriormente.
+- La pantalla de comparación controla que no se inicie una nueva carga mientras ya está cargando datos.
+- Se debe comprobar que los cambios recibidos no provocan recargas simultáneas ni estados inconsistentes.
 
 ---
 

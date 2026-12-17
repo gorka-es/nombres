@@ -1,6 +1,6 @@
 # Aplicación Nombres — Estrategia de pruebas y criterios de calidad
 
-**Última actualización:** 16 de diciembre de 2026  
+**Última actualización:** 17 de diciembre de 2026  
 **Proyecto:** Aplicación elección nombre  
 **Repositorio:** [https://github.com/gorka-es/nombres](https://github.com/gorka-es/nombres)
 
@@ -168,9 +168,17 @@ Se distinguen dos niveles:
 - No se ejecutarán contra el proyecto Supabase utilizado por la aplicación en producción.
 
 Estado actual:
+- El plan contiene 24 casos E2E y su revisión funcional frente al código de la rama `tests-componentes` está completada.
+- Se han ajustado seis casos para reflejar el comportamiento real y documentar las carencias detectadas.
+- E2E-10 requiere implementar tratamiento de errores y reintento en la carga de partidas.
+- E2E-23 contempla el caso en que `InvitacionesRepository` no está disponible; queda pendiente completar la validación del flujo con dependencias disponibles.
+- No existe todavía una suite E2E implementada en `integration_test/`.
 - No existe todavía un proyecto Supabase de staging.
-- Por tanto, se implementarán primero los E2E controlados.
-- Los casos que requieran backend real quedarán identificados y pendientes hasta disponer del entorno separado.
+
+Por tanto:
+- El siguiente trabajo es completar la clasificación de dependencias y los selectores necesarios para cada caso.
+- Se implementarán primero los E2E controlados.
+- Los casos que requieran backend real quedarán pendientes hasta disponer del entorno separado.
 
 Criterios generales:
 
@@ -471,7 +479,7 @@ No abordar todas las suites simultáneamente. El orden es:
 1. **Auditoría y preparación:** completada.
 2. **Plan de componentes:** completado y aprobado.
 3. **Implementación de componentes:** completada para los grupos documentados en `docs/catalogo_pruebas_componentes.md`.
-4. **Revisión E2E:** en curso. Contrastar los 24 casos con el código actual, verificar selectores y clasificar las dependencias de cada caso.
+4. **Revisión E2E:** revisión funcional completada. Los 24 casos se han contrastado con el código y se han corregido los resultados esperados que no coincidían con la implementación. Queda pendiente completar la clasificación de dependencias y concretar los selectores y las claves `Key` antes de implementar la suite.
 5. **Implementación E2E controlados:** implementar primero los flujos que puedan ejecutarse con repositorios fake y dependencias controladas.
 6. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
 7. **Implementación de integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.
@@ -551,18 +559,32 @@ El detalle y el estado de cada caso se mantienen en `docs/catalogo_pruebas_compo
 
 ### 11.3. Estado de las pruebas E2E
 
-La revisión técnica inicial del plan de 24 casos está en curso.
+El plan de pruebas E2E contiene 24 casos distribuidos en cuatro bloques.
 
-Se ha confirmado:
+La revisión funcional de los 24 casos está completada en la rama `tests-componentes`.
+
+Se han ajustado seis casos:
+- E2E-06: precisión del tratamiento de errores durante la carga inicial.
+- E2E-10: identificación de la carencia de tratamiento de errores y reintento en la carga de partidas.
+- E2E-11: aclaración del comportamiento de cancelación durante la creación de partidas.
+- E2E-19: diferenciación entre nombres guardados y comparación de coincidencias.
+- E2E-23: aclaración del comportamiento cuando falta el repositorio de invitaciones.
+- E2E-24: diferenciación del control de recargas simultáneas entre pantallas.
+
+Carencias y aspectos pendientes:
+- Implementar el tratamiento de errores y el reintento en la carga de partidas (`InicioScreen`).
+- Completar la validación del flujo de unión a partidas con dependencias disponibles.
+- Clasificar los casos según sus dependencias.
+- Identificar los selectores y las claves `Key` necesarios.
+
+Estado de implementación:
 - No existe todavía el directorio `integration_test/`.
 - No se ha implementado la suite E2E.
 - No existe un workflow específico de CI para pruebas.
-- Hay que reforzar los selectores estables (`Key`) en algunos componentes.
-- OAuth real no debe formar parte de una automatización que requiera intervención manual.
-
-El usuario no dispone de un segundo proyecto Supabase para staging.
+- No existe un proyecto Supabase independiente para staging.
 
 Decisión:
+- Completar la preparación técnica de los casos antes de implementar los tests.
 - Implementar primero E2E controlados con repositorios fake y dependencias inyectadas.
 - No ejecutar pruebas destructivas contra el proyecto Supabase actual.
 - Dejar las pruebas de backend real pendientes hasta crear un proyecto Supabase independiente para staging.
