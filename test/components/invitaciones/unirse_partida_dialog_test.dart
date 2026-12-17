@@ -343,5 +343,56 @@ void main() {
       expect(resultado, 'uuid-partida-123');
       expect(find.text('Unirme a una partida'), findsNothing);
     });
+
+    testWidgets('UNR-006 permite cancelar sin aceptar la invitación', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      String? resultado = 'sin-cancelar';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(resultado, isNull);
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
   });
 }
