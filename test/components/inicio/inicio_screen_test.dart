@@ -518,5 +518,30 @@ void main() {
         expect(find.text('Unirme a una partida'), findsOneWidget);
       },
     );
+    testWidgets(
+      'INI-019 muestra un error si no hay usuario autenticado al intentar unirse',
+      (tester) async {
+        authRepository.limpiarSesion();
+
+        await mostrarPantalla(tester);
+
+        final boton = tester.widget<OutlinedButton>(
+          find.byKey(const ValueKey('inicio_unirse_partida')),
+        );
+
+        expect(boton.onPressed, isNotNull);
+
+        await tester.tap(find.byKey(const ValueKey('inicio_unirse_partida')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('No se puede procesar la invitación en este momento.'),
+          findsOneWidget,
+        );
+
+        expect(find.byKey(const ValueKey('unirse_codigo')), findsNothing);
+        expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
+      },
+    );
   });
 }
