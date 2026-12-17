@@ -119,5 +119,62 @@ void main() {
       expect(find.text('Unirme a una partida'), findsOneWidget);
       expect(find.byKey(const ValueKey('unirse_confirmar')), findsOneWidget);
     });
+
+    testWidgets('UNR-003 muestra error si falla la aceptación', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.errorAceptarInvitacion = Exception(
+        'Error de prueba',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(
+        find.text(
+          'No se ha podido aceptar la invitación. '
+          'Comprueba que el código sea correcto y que siga vigente.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Unirme a una partida'), findsOneWidget);
+      expect(find.byKey(const ValueKey('unirse_codigo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('unirse_confirmar')), findsOneWidget);
+    });
   });
 }
