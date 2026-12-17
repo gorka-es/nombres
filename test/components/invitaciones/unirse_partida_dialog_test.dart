@@ -176,5 +176,99 @@ void main() {
       expect(find.byKey(const ValueKey('unirse_codigo')), findsOneWidget);
       expect(find.byKey(const ValueKey('unirse_confirmar')), findsOneWidget);
     });
+
+    testWidgets('UNR-004 permite reintentar tras un error', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.errorAceptarInvitacion = Exception(
+        'Error de prueba',
+      );
+
+      String? resultado;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  resultado = await showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      // Primer intento: debe fallar.
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(
+        find.text(
+          'No se ha podido aceptar la invitación. '
+          'Comprueba que el código sea correcto y que siga vigente.',
+        ),
+        findsOneWidget,
+      );
+
+      // Corregimos el problema del repositorio.
+      invitacionesRepository.errorAceptarInvitacion = null;
+
+      // Segundo intento: debe funcionar.
+      final campoCodigo = find.byKey(const ValueKey('unirse_codigo'));
+
+      await tester.tap(campoCodigo);
+      await tester.enterText(campoCodigo, 'WXYZ1234ABCD5678EFGH');
+      await tester.pump();
+
+      expect(
+        find.text(
+          'No se ha podido aceptar la invitación. '
+          'Comprueba que el código sea correcto y que siga vigente.',
+        ),
+        findsNothing,
+      );
+
+      expect(
+        find.text(
+          'No se ha podido aceptar la invitación. '
+          'Comprueba que el código sea correcto y que siga vigente.',
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 2);
+      expect(
+        invitacionesRepository.ultimoCodigoAceptado,
+        'WXYZ1234ABCD5678EFGH',
+      );
+      expect(resultado, 'uuid-partida-123');
+      expect(find.text('Unirme a una partida'), findsNothing);
+    });
   });
 }
