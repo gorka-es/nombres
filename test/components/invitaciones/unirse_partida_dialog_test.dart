@@ -837,5 +837,70 @@ void main() {
       expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
       expect(find.text('Unirme a una partida'), findsOneWidget);
     });
+
+    testWidgets('UNR-015 permite desmontar el diálogo durante la aceptación', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final navegacion = GlobalKey<NavigatorState>();
+      final aceptacionPendiente = Completer<void>();
+
+      invitacionesRepository.aceptarInvitacionPendiente = aceptacionPendiente;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navegacion,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<String>(
+                    context: context,
+                    builder: (_) => UnirsePartidaDialog(
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir diálogo'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir diálogo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('unirse_codigo')),
+        'ABCD1234EFGH5678IJKL',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+      await tester.pump();
+
+      expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Cerramos la ruta desde el Navigator, aunque el diálogo esté procesando.
+      navegacion.currentState!.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unirme a una partida'), findsNothing);
+
+      // La operación termina después de que el diálogo ya se ha desmontado.
+      aceptacionPendiente.complete();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Abrir diálogo'), findsOneWidget);
+    });
   });
 }
