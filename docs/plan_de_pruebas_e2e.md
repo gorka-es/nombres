@@ -335,8 +335,136 @@ Documento técnico de especificación de casos de prueba E2E automatizables (`in
 
 ---
 
-## 3. Recomendaciones de Implementación para el Equipo de Desarrollo
+## 3. Clasificación técnica de los casos E2E
 
-1. **Ubicación:** Crear los archivos bajo `integration_test/` agrupados por bloque (`auth_ciclo_vida_e2e_test.dart`, `partidas_e2e_test.dart`, `seleccion_guardados_e2e_test.dart`, `invitaciones_e2e_test.dart`).
-2. **Inyección de dependencias:** Aprovechar `AppDependencies` (modo fakes/repositorios controlados para CI determinista y entorno Supabase de staging para validación de RPCs y Realtime) y evitar llamadas directas sin inicializar a `Supabase.instance` dentro de los tests de widget/integración.
-3. **Selectores estables:** Añadir `Key` semánticos en pantallas, tarjetas y diálogos clave para evitar fragilidad ante cambios de texto o tipografía.
+Los 24 casos están clasificados para una versión de ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 no podrá implementarse como prueba válida hasta corregir previamente la carencia detectada en producción.
+
+Esto no significa que todos los casos necesiten validación contra el backend. Solo los casos indicados en esta clasificación requieren comprobaciones complementarias en Supabase staging.
+
+### 3.1. Leyenda
+
+| Marca | Significado |
+|---|---|
+| Sí | Necesario en la modalidad indicada. |
+| No | No es necesario para ese caso. |
+| Complementaria | Validación adicional, no sustituye al test controlado. |
+| Bloqueado | No debe implementarse como prueba válida hasta resolver la carencia de producción. |
+
+### 3.2. Matriz de clasificación
+
+| Caso | Fakes | Supabase staging | Dos usuarios reales | Dependencia de backend |
+|---|---|---|---|---|
+| E2E-01 | Sí | No | No | Ninguna |
+| E2E-02 | Sí | No | No | Ninguna; OAuth controlado |
+| E2E-03 | Sí | No | No | Ninguna |
+| E2E-04 | Sí | No | No | Ninguna |
+| E2E-05 | Sí | No | No | Ninguna |
+| E2E-06 | Sí | No | No | Ninguna |
+| E2E-07 | Sí | No | No | Ninguna |
+| E2E-08 | Sí | No | No | Ninguna |
+| E2E-09 | Sí | No | No | Ninguna |
+| E2E-10 | Bloqueado* | No | No | Ninguna |
+| E2E-11 | Sí | No | No | Ninguna |
+| E2E-12 | Sí | No | No | Ninguna |
+| E2E-13 | Sí | No | No | Ninguna |
+| E2E-14 | Sí | Complementaria | Sí | RLS y permisos |
+| E2E-15 | Sí | No | No | Ninguna |
+| E2E-16 | Sí | No | No | Ninguna |
+| E2E-17 | Sí | No | No | Ninguna |
+| E2E-18 | Sí | No | No | Ninguna |
+| E2E-19 | Sí | Sí | Sí | RPC de participantes |
+| E2E-20 | Sí | No | No | Ninguna |
+| E2E-21 | Sí | Sí | No | RPC de invitaciones |
+| E2E-22 | Sí | Sí | No | RPC de invitaciones |
+| E2E-23 | Sí | Sí | Sí | RPC de aceptación de invitación |
+| E2E-24 | Sí | Sí | Sí | Realtime |
+
+\* E2E-10 queda bloqueado hasta corregir en `InicioScreen` el tratamiento de errores y el mecanismo de reintento de la carga de partidas. Una vez corregido, podrá implementarse con fake.
+
+### 3.3. Validaciones complementarias en Supabase staging
+
+Los casos que necesitan backend real son:
+
+- **E2E-14:** comprobar los permisos efectivos de propietario y miembro mediante RLS. Se necesitan dos usuarios para verificar ambos roles.
+- **E2E-19:** comprobar la consulta de participantes y las elecciones compartidas mediante la RPC `obtener_participantes_partida`. Se necesitan dos usuarios con elecciones en la misma partida.
+- **E2E-21:** comprobar la carga y regeneración de invitaciones mediante las RPC `obtener_invitacion_partida` y `regenerar_invitacion_partida`.
+- **E2E-22:** comprobar la revocación mediante la RPC `revocar_invitacion_partida`.
+- **E2E-23:** comprobar la aceptación de invitaciones mediante la RPC `aceptar_invitacion`. Se necesitan dos usuarios: propietario e invitado.
+- **E2E-24:** comprobar los eventos Realtime reales de `name_choices` y su sincronización entre dos usuarios.
+
+### 3.4. Alcance y limitaciones de los fakes
+
+Los fakes permiten comprobar el comportamiento de la aplicación de forma determinista, pero no demuestran que el backend funcione correctamente.
+
+En particular:
+
+- Los fakes no validan las políticas RLS.
+- Los fakes no validan las funciones RPC ni sus permisos.
+- Los fakes no validan la persistencia real en Supabase.
+- Los fakes no validan la recepción de eventos Realtime del servidor.
+- En E2E-21, la copia al portapapeles debe controlarse mediante una simulación del canal de plataforma; no es necesario utilizar el portapapeles real.
+
+Las pruebas controladas y las validaciones de backend staging deben mantenerse identificadas por separado.
+
+---
+
+## 4. Recomendaciones de Implementación para el Equipo de Desarrollo
+
+### 4.1. Ubicación y organización
+
+Crear los archivos de pruebas bajo `integration_test/`, agrupados por bloques funcionales:
+
+- `auth_ciclo_vida_e2e_test.dart`
+- `partidas_e2e_test.dart`
+- `seleccion_guardados_e2e_test.dart`
+- `invitaciones_e2e_test.dart`
+
+La organización definitiva podrá ajustarse cuando se implemente la suite, manteniendo identificables los 24 casos.
+
+### 4.2. Inyección de dependencias
+
+Aprovechar `AppDependencies` y los repositorios inyectados para ejecutar los E2E controlados sin inicializar Supabase.
+
+Los tests deben utilizar los cinco fakes existentes:
+
+- `FakeAuthRepository`
+- `FakePartidasRepository`
+- `FakeEleccionesRepository`
+- `FakeNombresRepository`
+- `FakeInvitacionesRepository`
+
+Los fakes deben permitir configurar resultados, errores, llamadas y operaciones asíncronas.
+
+No ejecutar `main()` ni depender de una sesión real de Supabase en los E2E controlados.
+
+### 4.3. Selectores estables
+
+Antes de implementar los flujos, auditar las pantallas, tarjetas y diálogos para identificar los selectores necesarios.
+
+Añadir claves `Key` semánticas cuando aporten estabilidad y claridad a las pruebas.
+
+Evitar depender exclusivamente de textos visibles, posiciones dentro del árbol de widgets o detalles de diseño que puedan cambiar sin alterar el comportamiento.
+
+### 4.4. Infraestructura de ejecución
+
+Preparar la suite `integration_test` de Flutter y comprobar su ejecución local.
+
+La dependencia necesaria todavía no está declarada en `pubspec.yaml` y deberá incorporarse cuando se prepare esta infraestructura.
+
+Definir posteriormente la ejecución en CI, sin modificar ni poner en riesgo el workflow de despliegue existente.
+
+### 4.5. Separación de modalidades
+
+Mantener separadas estas validaciones:
+
+1. E2E controlados con fakes.
+2. Pruebas de integración de repositorios contra Supabase staging.
+3. E2E con backend real contra Supabase staging.
+
+No considerar superado un caso que requiera validación de backend únicamente porque haya pasado su versión controlada con fakes.
+
+### 4.6. Seguridad del entorno
+
+No utilizar el proyecto Supabase actual para pruebas destructivas.
+
+Las pruebas que creen, modifiquen o eliminen datos reales deberán ejecutarse exclusivamente en un proyecto staging independiente, con usuarios y datos de prueba aislados.
