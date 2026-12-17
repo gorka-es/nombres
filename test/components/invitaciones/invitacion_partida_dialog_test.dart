@@ -9,7 +9,6 @@ import '../../support/fakes/fake_invitaciones_repository.dart';
 void main() {
   group('InvitacionPartidaDialog', () {
     late FakeInvitacionesRepository invitacionesRepository;
-
     late Partida partida;
 
     setUp(() {
@@ -74,6 +73,61 @@ void main() {
       expect(find.text('Copiar'), findsOneWidget);
       expect(find.text('Revocar'), findsOneWidget);
       expect(find.text('Cerrar'), findsOneWidget);
+    });
+
+    testWidgets('INV-002 muestra error cuando falla la carga', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      invitacionesRepository.errorObtenerInvitacion = Exception(
+        'Error de prueba al cargar invitación',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasObtenerInvitacion, 1);
+      expect(invitacionesRepository.ultimoPartidaUuidObtener, partida.uuid);
+
+      expect(
+        find.text('No se ha podido cargar la invitación.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No se ha encontrado una invitación para esta partida.'),
+        findsOneWidget,
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Nuevo código'), findsOneWidget);
+      expect(find.text('Copiar'), findsNothing);
+      expect(find.text('Revocar'), findsNothing);
     });
   });
 }
