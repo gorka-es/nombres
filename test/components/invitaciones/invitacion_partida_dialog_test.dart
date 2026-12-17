@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nombres/models/invitacion_partida.dart';
 import 'package:nombres/models/partida.dart';
 import 'package:nombres/screens/invitacion_partida_dialog.dart';
+import 'package:flutter/services.dart';
 
 import '../../support/fakes/fake_invitaciones_repository.dart';
 
@@ -458,6 +459,66 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('INV-008 copia el código al portapapeles', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      String? textoCopiado;
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'Clipboard.setData') {
+              final argumentos = call.arguments as Map<dynamic, dynamic>;
+              textoCopiado = argumentos['text'] as String;
+            }
+            return null;
+          });
+
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEST-1234'), findsOneWidget);
+
+      await tester.tap(find.text('Copiar'));
+      await tester.pumpAndSettle();
+
+      expect(textoCopiado, 'TEST-1234');
+      expect(find.text('Código copiado.'), findsOneWidget);
     });
   });
 }
