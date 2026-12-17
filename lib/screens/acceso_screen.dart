@@ -168,6 +168,7 @@ class _AccesoScreenState extends State<AccesoScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
+                            key: const ValueKey('acceso_google'),
                             onPressed: _cargando ? null : _iniciarSesionGoogle,
                             icon: _cargando
                                 ? const SizedBox(

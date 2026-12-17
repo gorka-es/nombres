@@ -135,10 +135,12 @@ class _InicioScreenState extends State<InicioScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
+              key: const ValueKey('nueva_partida_unisex_no'),
               child: const Text('No, gracias'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
+              key: const ValueKey('nueva_partida_unisex_si'),
               child: const Text('Sí, incluirlos'),
             ),
           ],
@@ -227,6 +229,7 @@ class _InicioScreenState extends State<InicioScreen> {
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: _cerrandoSesion ? null : _cerrarSesion,
+            key: const ValueKey('inicio_cerrar_sesion'),
             icon: _cerrandoSesion
                 ? const SizedBox(
                     width: 20,
@@ -292,6 +295,7 @@ class _InicioScreenState extends State<InicioScreen> {
                       onPressed: _nuevaPartida,
                       icon: const Icon(Icons.add),
                       label: const Text('Nueva partida'),
+                      key: const ValueKey('inicio_nueva_partida'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -303,6 +307,7 @@ class _InicioScreenState extends State<InicioScreen> {
                           : _unirsePartida,
                       icon: const Icon(Icons.group_add_outlined),
                       label: const Text('Unirme a una partida'),
+                      key: const ValueKey('inicio_unirse_partida'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -659,6 +664,7 @@ class _DialogoNombrePartidaState extends State<_DialogoNombrePartida> {
             autofocus: true,
             maxLength: 40,
             textCapitalization: TextCapitalization.sentences,
+            key: const ValueKey('nueva_partida_nombre'),
             decoration: const InputDecoration(
               labelText: 'Nombre de la partida',
               hintText: 'Ej. Nombres favoritos',
@@ -670,12 +676,14 @@ class _DialogoNombrePartidaState extends State<_DialogoNombrePartida> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(''),
+          key: const ValueKey('nueva_partida_nombre_automatico'),
           child: const Text('Nombre automático'),
         ),
         FilledButton(
           onPressed: () {
             Navigator.of(context).pop(_controladorNombre.text);
           },
+          key: const ValueKey('nueva_partida_crear'),
           child: const Text('Crear partida'),
         ),
       ],

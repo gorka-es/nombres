@@ -393,6 +393,7 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         selectedColor: Colors.white,
         children: [
           Padding(
+            key: const ValueKey('guardados_favoritos'),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -409,6 +410,7 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
             ),
           ),
           Padding(
+            key: const ValueKey('guardados_coincidencias'),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -600,6 +602,7 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
               ),
               const SizedBox(height: 18),
               ElevatedButton.icon(
+                key: const ValueKey('guardados_reintentar'),
                 onPressed: _cargarNombresGuardados,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Volver a intentar'),
@@ -635,6 +638,7 @@ class _NombresGuardadosScreenState extends State<NombresGuardadosScreen> {
         actions: [
           if (_seccionSeleccionada == 1 && _coincidencias.isNotEmpty)
             IconButton(
+              key: const ValueKey('guardados_comparar'),
               tooltip: 'Comparar participantes',
               onPressed: _cargando || _procesandoAccion
                   ? null

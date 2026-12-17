@@ -445,6 +445,7 @@ class _ComparacionCoincidenciasScreenState
             if (mostrarReintentar) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
+                key: const ValueKey('comparacion_reintentar'),
                 onPressed: _cargarCoincidencias,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Volver a intentar'),

@@ -224,6 +224,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
         backgroundColor: AppTheme.marfil,
         actions: [
           IconButton(
+            key: const ValueKey('seleccion_nombres_guardados'),
             tooltip: 'Nombres guardados',
             onPressed: _abrirNombresGuardados,
             icon: const Icon(

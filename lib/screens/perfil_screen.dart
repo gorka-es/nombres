@@ -129,6 +129,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     child: Column(
                       children: [
                         TextField(
+                          key: const ValueKey('perfil_nombre'),
                           controller: _nombreController,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.done,
@@ -159,6 +160,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
+                            key: const ValueKey('perfil_continuar'),
                             onPressed: _guardando ? null : _guardarPerfil,
                             child: _guardando
                                 ? const SizedBox(

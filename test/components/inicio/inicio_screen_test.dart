@@ -246,7 +246,7 @@ void main() {
     ) async {
       await mostrarPantalla(tester);
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.tap(find.byKey(const ValueKey('inicio_cerrar_sesion')));
       await tester.pumpAndSettle();
 
       expect(
@@ -267,7 +267,7 @@ void main() {
     testWidgets('INI-010 cierra sesión después de confirmar', (tester) async {
       await mostrarPantalla(tester);
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.tap(find.byKey(const ValueKey('inicio_cerrar_sesion')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
@@ -289,7 +289,7 @@ void main() {
 
       await mostrarPantalla(tester);
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.tap(find.byKey(const ValueKey('inicio_cerrar_sesion')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
@@ -299,7 +299,10 @@ void main() {
       expect(authRepository.estaAutenticado, isTrue);
       expect(find.text('No se ha podido cerrar la sesión.'), findsOneWidget);
 
-      expect(find.byTooltip('Cerrar sesión'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('inicio_cerrar_sesion')),
+        findsOneWidget,
+      );
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
@@ -308,24 +311,27 @@ void main() {
     ) async {
       await mostrarPantalla(tester);
 
-      await tester.tap(find.text('Nueva partida'));
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
       await tester.pumpAndSettle();
 
       expect(find.text('¿Qué tipo de nombres buscas?'), findsOneWidget);
 
-      await tester.tap(find.text('Nombres masculinos'));
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_masculino')));
       await tester.pumpAndSettle();
 
       expect(find.text('¿Incluir nombres Unisex?'), findsOneWidget);
 
-      await tester.tap(find.text('Sí, incluirlos'));
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_unisex_si')));
       await tester.pumpAndSettle();
 
       expect(find.text('Pon nombre a tu partida'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'Nombres favoritos');
+      await tester.enterText(
+        find.byKey(const ValueKey('nueva_partida_nombre')),
+        'Nombres favoritos',
+      );
 
-      await tester.tap(find.text('Crear partida'));
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_crear')));
       await tester.pumpAndSettle();
 
       expect(partidasRepository.llamadasCrearPartida, 1);

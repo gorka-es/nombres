@@ -73,6 +73,7 @@ class NuevaPartidaScreen extends StatelessWidget {
                   color: AppTheme.verdeOliva,
                   fondo: AppTheme.verdeClaro,
                   genero: 'Masculino',
+                  key: const ValueKey('nueva_partida_masculino'),
                 ),
 
                 const SizedBox(height: 18),
@@ -85,6 +86,7 @@ class NuevaPartidaScreen extends StatelessWidget {
                   color: const Color(0xFFAD8C78),
                   fondo: const Color(0xFFF0E5DC),
                   genero: 'Femenino',
+                  key: const ValueKey('nueva_partida_femenino'),
                 ),
 
                 const Spacer(),
@@ -110,6 +112,7 @@ class NuevaPartidaScreen extends StatelessWidget {
 
   Widget _crearOpcion(
     BuildContext context, {
+    required Key key,
     required String titulo,
     required String descripcion,
     required IconData icono,
@@ -121,6 +124,7 @@ class NuevaPartidaScreen extends StatelessWidget {
       color: AppTheme.blanco,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
+        key: key,
         borderRadius: BorderRadius.circular(22),
         onTap: () {
           Navigator.of(context).pop(genero);

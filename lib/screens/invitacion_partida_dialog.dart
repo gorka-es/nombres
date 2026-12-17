@@ -220,6 +220,7 @@ class _InvitacionPartidaDialogState extends State<InvitacionPartidaDialog> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: SelectableText(
+                          key: const ValueKey('invitacion_codigo'),
                           invitacion.codigo,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -256,11 +257,13 @@ class _InvitacionPartidaDialogState extends State<InvitacionPartidaDialog> {
         ),
         if (!_cargando && invitacion != null && activa) ...[
           TextButton.icon(
+            key: const ValueKey('invitacion_revocar'),
             onPressed: _procesando ? null : _revocarCodigo,
             icon: const Icon(Icons.block_outlined),
             label: const Text('Revocar'),
           ),
           FilledButton.icon(
+            key: const ValueKey('invitacion_copiar'),
             onPressed: _procesando ? null : _copiarCodigo,
             icon: const Icon(Icons.copy),
             label: const Text('Copiar'),
@@ -268,6 +271,7 @@ class _InvitacionPartidaDialogState extends State<InvitacionPartidaDialog> {
         ],
         if (!_cargando && (invitacion == null || !activa))
           FilledButton.icon(
+            key: const ValueKey('invitacion_regenerar'),
             onPressed: _procesando ? null : _regenerarCodigo,
             icon: const Icon(Icons.refresh),
             label: const Text('Nuevo código'),

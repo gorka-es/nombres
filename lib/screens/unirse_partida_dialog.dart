@@ -78,6 +78,7 @@ class _UnirsePartidaDialogState extends State<UnirsePartidaDialog> {
             ),
             const SizedBox(height: 20),
             TextField(
+              key: const ValueKey('unirse_codigo'),
               controller: _controlador,
               autofocus: true,
               enabled: !_procesando,
@@ -116,6 +117,7 @@ class _UnirsePartidaDialogState extends State<UnirsePartidaDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
+          key: const ValueKey('unirse_confirmar'),
           onPressed: _procesando ? null : _aceptarInvitacion,
           child: _procesando
               ? const SizedBox(
