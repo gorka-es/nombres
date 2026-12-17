@@ -474,9 +474,10 @@ No abordar todas las suites simultáneamente. El orden es:
 4. **Revisión E2E:** en curso. Contrastar los 24 casos con el código actual, verificar selectores y clasificar las dependencias de cada caso.
 5. **Implementación E2E controlados:** implementar primero los flujos que puedan ejecutarse con repositorios fake y dependencias controladas.
 6. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
-7. **E2E con backend:** automatizar las comprobaciones de persistencia, RLS, RPC y Realtime contra staging.
-8. **Regresión:** seleccionar pruebas críticas existentes y añadir casos para defectos históricos no cubiertos.
-9. **CI:** configurar comandos y workflows, sin comprometer el despliegue existente.
+7. **Implementación de integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.
+8. **E2E con backend real:** automatizar las comprobaciones de flujos completos, persistencia, RLS, RPC y Realtime contra staging.
+9. **Regresión:** seleccionar pruebas críticas existentes y añadir casos para defectos históricos no cubiertos.
+10. **CI:** configurar comandos y workflows, sin comprometer el despliegue existente.
 
 No pasar a una fase posterior si la anterior tiene defectos bloqueantes o decisiones pendientes.
 

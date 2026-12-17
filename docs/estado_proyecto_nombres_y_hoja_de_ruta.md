@@ -3,7 +3,8 @@
 **Última actualización:** 13 de diciembre de 2026  
 **Proyecto:** Aplicación elección nombre  
 **Repositorio:** https://github.com/gorka-es/nombres  
-**Rama de trabajo:** `arquitectura-supabase`  
+**Rama de trabajo:** `tests-componentes`
+**Rama protegida:** `local` (no modificar)  
 **Aplicación web:** https://gorka-es.github.io/nombres/
 
 Este documento sirve como referencia de continuidad para futuras conversaciones sobre el desarrollo de la aplicación. Debe mantenerse actualizado cuando se completen fases o se tomen decisiones nuevas.
@@ -14,12 +15,12 @@ Marca cada casilla cuando la tarea esté terminada. Las tareas ya verificadas ap
 
 ### Base de la aplicación
 - [x] Proyecto Flutter creado y funcionando.
-- [x] Repositorio GitHub y rama `arquitectura-supabase` configurados.
+- [x] Repositorio GitHub y ramas de trabajo configurados.
 - [x] Despliegue de Flutter Web en GitHub Pages funcionando.
 - [x] Supabase conectado a la aplicación.
 - [x] Inicio de sesión con Google configurado.
 - [x] Perfiles de usuario guardados en Supabase.
-- [x] Catálogo de nombres cargado desde los recursos locales.
+- [x] Catálogo de nombres cargado desde Supabase.
 
 ### Migración y persistencia en Supabase
 - [x] Partidas migradas a Supabase (`games`).
@@ -100,7 +101,8 @@ Estas indicaciones son importantes para continuar el desarrollo:
 - Android Studio instalado
 - Git: 2.52.0
 - Ruta del proyecto local: `D:\Proyectos\Nombres\nombres`
-- Rama Git: `arquitectura-supabase`
+- Rama de trabajo actual: `tests-componentes`
+- Rama `local`: debe permanecer intacta.
 - Repositorio GitHub: `https://github.com/gorka-es/nombres.git`
 - Despliegue web GitHub Pages: `https://gorka-es.github.io/nombres/`
 - Supabase: proyecto alojado en `https://pukuahfmqwhvtanvikot.supabase.co`
@@ -160,11 +162,21 @@ Las elecciones se guardan en `name_choices`, identificadas por partida, usuario 
 
 Las elecciones son por usuario, aunque en el futuro varios usuarios puedan participar en una misma partida.
 
-### Catálogo de nombres — permanece local
+### Catálogo de nombres — migrado a Supabase
 
-El catálogo de nombres continúa cargándose desde los archivos CSV incluidos en la aplicación, a través de `NombresLocalRepository` / `NombresService`.
+El catálogo de nombres se carga desde la tabla `names` de Supabase mediante `NombresSupabaseRepository`.
 
-**No eliminar este almacenamiento local:** el objetivo de la migración era retirar la persistencia local de partidas y elecciones, no el catálogo estático de nombres.
+El repositorio:
+
+- Recupera los campos `id`, `name`, `gender`, `references_text` y `meaning`.
+- Ordena los nombres alfabéticamente.
+- Clasifica los nombres en masculinos, femeninos y unisex.
+- Normaliza las variantes de género recibidas.
+- Mantiene los nombres cargados en memoria para evitar repetir la consulta durante la ejecución.
+
+`main.dart` carga el catálogo antes de iniciar la aplicación.
+
+Los CSV que puedan permanecer en `assets/data` ya no son la fuente utilizada por este repositorio. No deben eliminarse sin comprobar antes todas sus referencias en el código y los tests.
 
 ---
 
@@ -197,7 +209,17 @@ Esquema principal conocido:
 
 ### `names`
 
-Catálogo SQL existente con `id`, `name`, `gender`, `references_text` y `meaning`. Sin embargo, el catálogo utilizado por la aplicación sigue cargándose actualmente desde los CSV locales.
+Tabla que contiene el catálogo de nombres utilizado por la aplicación.
+
+Campos consultados por `NombresSupabaseRepository`:
+
+- `id`
+- `name`
+- `gender`
+- `references_text`
+- `meaning`
+
+La aplicación obtiene el catálogo desde esta tabla de Supabase.
 
 ### `name_choices`
 
