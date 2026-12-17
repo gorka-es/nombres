@@ -543,5 +543,77 @@ void main() {
         expect(invitacionesRepository.llamadasAceptarInvitacion, 0);
       },
     );
+    testWidgets(
+      'INI-020 acepta una invitación y actualiza la lista de partidas',
+      (tester) async {
+        final partida = crearPartida(
+          id: 2,
+          nombre: 'Partida recibida',
+          genero: 'Femenino',
+        );
+
+        await mostrarPantalla(tester);
+
+        // La pantalla empieza sin partidas.
+        expect(find.text('0 partidas'), findsOneWidget);
+        expect(find.text('Partida recibida'), findsNothing);
+
+        // Preparamos el resultado de la aceptación y la partida que
+        // aparecerá al consultar de nuevo el repositorio.
+        invitacionesRepository.resultadoAceptarInvitacion = partida.uuid;
+        partidasRepository.agregarPartida(partida);
+
+        final llamadasCargarPartidasAntes =
+            partidasRepository.llamadasCargarPartidas;
+        final llamadasCargarEleccionesAntes =
+            eleccionesRepository.llamadasCargarElecciones;
+        final llamadasObtenerPartidasAntes =
+            partidasRepository.llamadasObtenerPartidas;
+
+        await tester.tap(find.byKey(const ValueKey('inicio_unirse_partida')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('unirse_codigo')), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('unirse_codigo')),
+          'abcd1234efgh5678ijkl',
+        );
+
+        await tester.tap(find.byKey(const ValueKey('unirse_confirmar')));
+        await tester.pumpAndSettle();
+
+        // Se acepta el código normalizado.
+        expect(invitacionesRepository.llamadasAceptarInvitacion, 1);
+        expect(
+          invitacionesRepository.ultimoCodigoAceptado,
+          'ABCD1234EFGH5678IJKL',
+        );
+
+        // Se recargan partidas y elecciones del usuario.
+        expect(
+          partidasRepository.llamadasCargarPartidas,
+          llamadasCargarPartidasAntes + 1,
+        );
+        expect(
+          eleccionesRepository.llamadasCargarElecciones,
+          llamadasCargarEleccionesAntes + 1,
+        );
+        expect(
+          partidasRepository.llamadasObtenerPartidas,
+          llamadasObtenerPartidasAntes + 1,
+        );
+
+        expect(partidasRepository.usuariosCargados.last, usuarioId);
+        expect(eleccionesRepository.usuariosCargados.last, usuarioId);
+
+        // La lista de InicioScreen se actualiza con la nueva partida.
+        expect(find.text('Partida recibida'), findsOneWidget);
+        expect(find.text('1 partida'), findsOneWidget);
+
+        // Se muestra la confirmación con el nombre de la partida.
+        expect(find.text('Te has unido a «Partida recibida».'), findsOneWidget);
+      },
+    );
   });
 }
