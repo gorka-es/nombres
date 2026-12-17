@@ -129,5 +129,65 @@ void main() {
       expect(find.text('Copiar'), findsNothing);
       expect(find.text('Revocar'), findsNothing);
     });
+
+    testWidgets('INV-003 regenera una invitación inactiva', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      // Sustituimos la invitación activa por una caducada.
+      invitacionesRepository.establecerInvitacion(
+        partida.uuid,
+        InvitacionPartida(
+          codigo: 'CADUCADO',
+          fechaCaducidad: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitacionPartidaDialog(
+                      partida: partida,
+                      invitacionesRepository: invitacionesRepository,
+                    ),
+                  );
+                },
+                child: const Text('Abrir invitación'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir invitación'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Esta invitación ya no está activa.'), findsOneWidget);
+      expect(find.text('Nuevo código'), findsOneWidget);
+      expect(find.text('CADUCADO'), findsNothing);
+
+      await tester.tap(find.text('Nuevo código'));
+      await tester.pumpAndSettle();
+
+      expect(invitacionesRepository.llamadasRegenerarInvitacion, 1);
+      expect(invitacionesRepository.ultimoPartidaUuidRegenerar, partida.uuid);
+
+      expect(find.text('INV-0001'), findsOneWidget);
+      expect(find.textContaining('Válido hasta el'), findsOneWidget);
+      expect(find.text('Esta invitación ya no está activa.'), findsNothing);
+      expect(find.text('Nuevo código'), findsNothing);
+      expect(find.text('Copiar'), findsOneWidget);
+      expect(find.text('Revocar'), findsOneWidget);
+    });
   });
 }
