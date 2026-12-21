@@ -247,6 +247,26 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 **Resultado actual:** 10 pruebas superadas de 10.
 
+### 3.11. ComparacionCoincidenciasScreen
+
+**Archivo:** `test/components/guardados/comparacion_coincidencias_screen_test.dart`
+
+**Objetivo:** comprobar la carga y clasificación de coincidencias, el resumen de resultados, el detalle de las elecciones de cada participante y la actualización de datos.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| COC-001 | Carga inicial | Abrir la pantalla manteniendo pendiente la consulta de elecciones. | Se muestra el indicador de carga y, al finalizar, aparecen los resultados. | Superada |
+| COC-002 | Carga por género | Abrir una partida masculina y otra femenina. | Se consultan los nombres correspondientes al género de cada partida. | Superada |
+| COC-003 | Inclusión Unisex | Abrir partidas con `incluirUnisex` activado y desactivado. | Los nombres unisex solo se consultan cuando la opción está activada. | Superada |
+| COC-004 | Umbral de coincidencias | Cargar nombres con cero, una y dos o más elecciones positivas, incluyendo un identificador ajeno al catálogo. | Solo aparecen nombres del catálogo con al menos dos elecciones positivas. | Superada |
+| COC-005 | Orden alfabético | Cargar varias coincidencias en orden desordenado. | Las coincidencias aparecen ordenadas alfabéticamente. | Superada |
+| COC-006 | Resumen | Cargar coincidencias con varios participantes. | Se muestra el número correcto de coincidencias y participantes. | Superada |
+| COC-007 | Detalle de participantes | Cargar participantes con estados positivos, descartados y sin elegir. | Se muestran los nombres, la identificación del usuario actual y el texto correspondiente a cada estado. | Superada |
+| COC-008 | Estado vacío | Cargar elecciones sin coincidencias válidas. | Se muestra el mensaje de que todavía no hay coincidencias. | Superada |
+| COC-009 | Error y reintento | Provocar un error durante la carga y después recuperar el repositorio. | Se muestra el error y se permite reintentar correctamente. | Superada |
+| COC-010 | Actualización de datos | Actualizar mediante el botón de la barra y emitir después un cambio en el stream. | Se vuelven a consultar las elecciones y se actualizan las coincidencias. | Superada |
+
+**Resultado actual:** 10 pruebas superadas de 10.
 
 ## 4. Resumen de cobertura
 
@@ -257,16 +277,17 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | InicioScreen | 20 | 20 | 0 |
 | NuevaPartidaScreen | 4 | 4 | 0 |
 | NombresGuardadosScreen | 10 | 10 | 0 |
+| ComparacionCoincidenciasScreen | 10 | 10 | 0 |
 | InvitacionPartidaDialog | 8 | 8 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
 | TarjetaNombre | 5 | 5 | 0 |
 | TarjetaDeslizable | 1 | 1 | 0 |
 | SeleccionNombresScreen | 1 | 1 | 0 |
-| **Total** | **76** | **76** | **0** |
+| **Total** | **86** | **86** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 106 tests superados. Este total incluye la nueva prueba de flujo E2E-10, además de las pruebas de componentes, técnicas y de repositorios fake.
+La suite global contiene 130 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -282,8 +303,8 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Parcial: modo lectura cubierto |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Parcial: bloqueo de gestos cubierto |
 | Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
-| Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Pendiente |
-| Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Pendiente |
+| Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
+| Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
 | Widgets | TarjetaNombreReverso | `test/components/widgets/tarjeta_nombre_reverso_test.dart` | Pendiente |
 | Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Pendiente |
 | Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Pendiente |
@@ -310,6 +331,8 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 21/12/2026 | Se incorporan y superan diez pruebas de ComparacionCoincidenciasScreen (COC-001 a COC-010). Se comprueban carga, género, inclusión Unisex, umbral, ordenación, resumen, detalle de participantes, estado vacío, errores, reintentos y actualización de datos. El catálogo alcanza 86 pruebas de componentes superadas y la suite global 130 tests superados. `flutter analyze` termina sin incidencias. |
+| 21/12/2026 | Se definen diez escenarios de prueba para ComparacionCoincidenciasScreen (COC-001 a COC-010), cubriendo carga, filtrado, ordenación, resumen, detalle de participantes, estado vacío, errores, reintentos y actualización de datos. Pendientes de implementación. |
 | 21/12/2026 | Se incorporan y superan diez pruebas de NombresGuardadosScreen (NGU-001 a NGU-010). Se comprueba la carga, clasificación, errores, reintentos, actualización manual, cambios en tiempo real y navegación a comparación. El catálogo alcanza 76 pruebas de componentes superadas. |
 | 21/12/2026 | Se definen diez escenarios de prueba para NombresGuardadosScreen (NGU-001 a NGU-010), cubriendo carga, clasificación de favoritos y coincidencias, estados vacíos, errores, actualización manual, cambios en tiempo real y navegación a comparación. Pendientes de implementación. |
 | 21/12/2026 | Se incorporan y superan cuatro pruebas de NuevaPartidaScreen (NPA-001 a NPA-004), comprobando el contenido inicial, la selección de género y el resultado de navegación. El catálogo alcanza 66 pruebas de componentes superadas. |
