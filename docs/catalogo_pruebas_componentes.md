@@ -225,11 +225,9 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | SeleccionNombresScreen | 1 | 1 | 0 |
 | **Total** | **62** | **62** | **0** |
 
-El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`.
+El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 105 tests superados, incluyendo pruebas técnicas y de repositorios fake.
-
-El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios falsos.
+La suite global contiene 105 tests superados.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 

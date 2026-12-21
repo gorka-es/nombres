@@ -501,7 +501,8 @@ No se preparará una suite `integration_test` para Chrome.
 Las pruebas automatizadas actuales se ejecutan mediante:
 
 ```bash
-flutter test```
+flutter test
+```
 
 No utilizar el proyecto Supabase actual para pruebas destructivas.
 

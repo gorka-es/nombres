@@ -503,6 +503,8 @@ Pendientes:
 - Preparar Supabase staging para las pruebas de backend real.
 - Revisar la suite antigua antes de retirarla.
 
-La implementación está pendiente de commit y publicación por parte del usuario. La rama `local` debe permanecer intacta.
+La implementación está publicada en GitHub en la rama `tests-componentes`, mediante el commit `40e2232` y queda pendiente la validación manual en dispositivos físicos Android e iOS.
+
+La rama `local` permanece intacta.
 
 

@@ -61,11 +61,11 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
   }
 
   void _alternarModoLectura() {
-  setState(() {
-    _modoLectura = !_modoLectura;
-    _desplazamientoActual = Offset.zero;
-  });
-}
+    setState(() {
+      _modoLectura = !_modoLectura;
+      _desplazamientoActual = Offset.zero;
+    });
+  }
 
   Future<void> _abrirNombresGuardados() async {
     await Navigator.push(
