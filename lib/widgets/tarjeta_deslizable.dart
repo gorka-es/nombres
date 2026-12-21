@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -17,6 +18,7 @@ class TarjetaDeslizable extends StatefulWidget {
   final ValueChanged<Offset>? onDragUpdate;
   final double umbral;
   final GlobalKey? tarjetaCaptureKey;
+  final bool gestosHabilitados;
 
   const TarjetaDeslizable({
     super.key,
@@ -28,6 +30,7 @@ class TarjetaDeslizable extends StatefulWidget {
     this.onDragUpdate,
     this.umbral = 70,
     this.tarjetaCaptureKey,
+    this.gestosHabilitados = true,
   });
 
   @override
@@ -360,9 +363,9 @@ class _TarjetaDeslizableState extends State<TarjetaDeslizable>
     return SizedBox.expand(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onPanUpdate: _alArrastrar,
-        onPanEnd: _alSoltar,
-        onPanCancel: _alCancelar,
+        onPanUpdate: widget.gestosHabilitados ? _alArrastrar : null,
+        onPanEnd: widget.gestosHabilitados ? _alSoltar : null,
+        onPanCancel: widget.gestosHabilitados ? _alCancelar : null,
         child: AnimatedBuilder(
           animation: Listenable.merge([_controller, _fracturaController]),
           builder: (context, child) {

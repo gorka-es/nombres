@@ -1,6 +1,6 @@
 # Aplicación Nombres — Estado del proyecto y próximos pasos
 
-**Última actualización:** 17 de diciembre de 2026  
+**Última actualización:** 21 de diciembre de 2026 
 **Proyecto:** Aplicación elección nombre  
 **Repositorio:** https://github.com/gorka-es/nombres  
 **Rama de trabajo:** `tests-componentes`
@@ -268,24 +268,39 @@ La estrategia de calidad y pruebas está documentada en:
 - `docs/catalogo_pruebas_componentes.md`
 - `docs/plan_de_pruebas_e2e.md`
 
+
 ### Pruebas de componentes
 
-Se ha completado la implementación de los grupos de componentes actualmente documentados en el catálogo.
+Se ha ampliado la cobertura automatizada de componentes y de los flujos de selección de nombres.
 
-Estado:
+Estado actual:
 
 - AccesoScreen: 6 pruebas superadas.
 - PerfilScreen: 6 pruebas superadas.
 - InicioScreen: 20 pruebas superadas.
 - InvitacionPartidaDialog: 8 pruebas superadas.
 - UnirsePartidaDialog: 15 pruebas superadas.
-- Total: 55 pruebas de componentes superadas.
+- TarjetaNombre: 5 pruebas superadas.
+- TarjetaDeslizable: 1 prueba superada.
+- SeleccionNombresScreen: 1 prueba de integración controlada superada.
 
-La última incorporación ha sido INI-020, que comprueba la aceptación correcta de una invitación desde InicioScreen y la actualización de la lista de partidas.
+**Total documentado: 62 pruebas de componentes superadas.**
 
-El usuario ha confirmado que, tras completar INI-020, tanto `flutter test` como `flutter analyze` terminan sin errores.
+La prueba de SeleccionNombresScreen comprueba el funcionamiento conjunto del modo lectura y los gestos de decisión mediante repositorios fake.
 
-La cifra de 55 corresponde al catálogo de pruebas de componentes. No debe confundirse con el total de tests de todos los archivos de `test/`, ya que existen pruebas técnicas y de repositorios fake.
+La cobertura de TarjetaNombre y TarjetaDeslizable se refiere específicamente al nuevo modo lectura. No implica que todos los comportamientos de estos componentes estén completamente cubiertos.
+
+El total de pruebas de componentes no debe confundirse con el total de tests del proyecto.
+
+### Validación global más reciente
+
+El usuario ha confirmado:
+
+- `flutter analyze`: sin errores ni avisos.
+- `flutter test`: 105 tests superados (`105 All tests passed!`).
+
+Las 105 pruebas incluyen componentes, pruebas técnicas y pruebas de repositorios fake.
+
 
 ### Entorno y tecnología de pruebas
 
@@ -298,6 +313,29 @@ La cifra de 55 corresponde al catálogo de pruebas de componentes. No debe confu
 - No se utilizará `integration_test` para Chrome.
 - La dependencia `integration_test` permanece declarada actualmente en `dev_dependencies` de `pubspec.yaml`, pero no forma parte de la estrategia de ejecución acordada.
 - Android e iOS quedan fuera del alcance actual de pruebas.
+
+
+### Nueva funcionalidad — Modo lectura de tarjetas
+
+Se ha implementado en la rama `tests-componentes` un modo de lectura para las descripciones de las tarjetas de nombres.
+
+Comportamiento acordado:
+
+- El modo predeterminado mantiene los gestos originales de decisión.
+- La descripción muestra un indicador discreto «Leer».
+- Al pulsar la descripción se activa el modo lectura.
+- El contenido de la descripción puede desplazarse verticalmente para leerlo completo.
+- Mientras está activo, los gestos de decisión quedan deshabilitados.
+- Al pulsar «Cerrar», se recupera el modo de decisión y sus gestos.
+- Cambiar de nombre restablece el modo de decisión.
+- Entrar y salir del modo lectura no debe modificar la elección ni el nombre actual.
+- No se modifica el tamaño exterior de la tarjeta.
+- La pantalla de nombres guardados queda fuera de esta modificación.
+
+La funcionalidad dispone de siete pruebas automatizadas entre TarjetaNombre, TarjetaDeslizable y SeleccionNombresScreen.
+
+**Pendiente:** validación manual de los gestos táctiles en dispositivos físicos Android e iOS. Las pruebas automatizadas ejecutadas en Windows/Flutter Web no sustituyen esta comprobación.
+
 
 ### Pruebas E2E
 
@@ -343,6 +381,17 @@ Antes de retirarla se comparará su cobertura con las nuevas pruebas y se conser
 La implementación de los componentes actualmente documentados está completada.
 
 El siguiente trabajo queda pendiente de planificación. Se mantienen los siguientes bloques:
+
+### Validación pendiente — Modo lectura
+
+- Probar la apertura y cierre de lectura en dispositivos físicos.
+- Comprobar el desplazamiento vertical de descripciones largas.
+- Comprobar que no se producen favoritos o descartes accidentales.
+- Verificar que los gestos originales se recuperan al cerrar.
+- Confirmar que no hay regresiones en la pantalla de nombres guardados.
+
+Las pruebas automatizadas de Flutter Web están superadas. Esta validación física sigue pendiente.
+
 
 ### Bloque 1 — Tratamiento de errores en InicioScreen
 
@@ -426,15 +475,34 @@ Revisar el workflow de despliegue existente antes de introducir cambios. No alte
 ---
 
 
+
 ### Trabajo en curso
 
-**Estado: pausa tras completar y documentar las pruebas de componentes de InicioScreen e invitaciones.**
+**Estado: funcionalidad de modo lectura implementada y pruebas automatizadas superadas.**
 
-La rama `tests-componentes` contiene 55 pruebas de componentes superadas y documentadas.
+La rama `tests-componentes` contiene la implementación del modo lectura en:
 
-La última incorporación ha sido INI-020, que comprueba la aceptación correcta de una invitación desde InicioScreen y la actualización de la lista.
+- `lib/widgets/tarjeta_nombre.dart`
+- `lib/widgets/tarjeta_deslizable.dart`
+- `lib/screens/seleccion_nombres_screen.dart`
 
-El usuario ha confirmado `flutter test` y `flutter analyze` sin errores tras esta incorporación.
+Cobertura incorporada:
 
-El siguiente bloque de trabajo queda pendiente de decidir. Se mantienen identificados el bloqueo de E2E-10, los escenarios E2E controlados que aporten cobertura adicional y la preparación de Supabase staging para las pruebas de backend real.
+- 5 tests de TarjetaNombre.
+- 1 test de TarjetaDeslizable.
+- 1 test de SeleccionNombresScreen.
+
+Validación confirmada:
+- `flutter analyze`: sin incidencias.
+- `flutter test`: 105 tests superados.
+
+Pendientes:
+- Validación manual de gestos en dispositivos físicos.
+- Resolver el bloqueo E2E-10.
+- Continuar con los flujos controlados que aporten cobertura adicional.
+- Preparar Supabase staging para las pruebas de backend real.
+- Revisar la suite antigua antes de retirarla.
+
+La implementación está pendiente de commit y publicación por parte del usuario. La rama `local` debe permanecer intacta.
+
 

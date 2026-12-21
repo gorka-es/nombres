@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/nombre.dart';
@@ -9,6 +10,8 @@ class TarjetaNombre extends StatelessWidget {
   final String genero;
   final EstadoEleccion? estado;
   final GlobalKey? captureKey;
+  final bool modoLectura;
+  final VoidCallback? onAlternarModoLectura;
 
   const TarjetaNombre({
     super.key,
@@ -16,6 +19,8 @@ class TarjetaNombre extends StatelessWidget {
     required this.genero,
     this.estado,
     this.captureKey,
+    this.modoLectura = false,
+    this.onAlternarModoLectura,
   });
 
   static const double ancho = 320;
@@ -129,15 +134,57 @@ class TarjetaNombre extends StatelessWidget {
                           const SizedBox(height: 22),
                           _construirEtiqueta('SIGNIFICADO'),
                           const SizedBox(height: 8),
-                          Text(
-                            nombre.significado.isEmpty
-                                ? 'Significado no disponible'
-                                : nombre.significado,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              height: 1.6,
-                              color: AppTheme.textoPrincipal,
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onAlternarModoLectura,
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: modoLectura ? 120 : 66,
+                                  child: SingleChildScrollView(
+                                    physics: modoLectura
+                                        ? const ClampingScrollPhysics()
+                                        : const NeverScrollableScrollPhysics(),
+                                    child: Text(
+                                      nombre.significado.isEmpty
+                                          ? 'Significado no disponible'
+                                          : nombre.significado,
+                                      maxLines: modoLectura ? null : 3,
+                                      overflow: modoLectura
+                                          ? TextOverflow.visible
+                                          : TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.6,
+                                        color: AppTheme.textoPrincipal,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      modoLectura
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.touch_app_outlined,
+                                      size: 15,
+                                      color: AppTheme.verdeOliva,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      modoLectura ? 'Cerrar' : 'Leer',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: AppTheme.verdeOliva,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ],

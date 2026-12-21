@@ -3,7 +3,7 @@
 
 **Proyecto:** Aplicación elección nombre  
 **Rama de trabajo:** `tests-componentes`  
-**Última actualización:** 17/12/2026  
+**Última actualización:** 21/12/2026  
 **Estado:** Actualizado
 
 ---
@@ -169,6 +169,47 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 
 **Resultado actual:** 15 pruebas superadas de 15.
 
+### 3.6. TarjetaNombre — modo lectura
+
+**Archivo:** `test/components/seleccion/tarjeta_nombre_test.dart`
+
+**Objetivo:** comprobar la interacción de lectura de la descripción y el desplazamiento del texto largo.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| TNO-001 | Indicador de apertura | Mostrar la tarjeta en modo decisión. | Aparece el indicador «Leer». | Superada |
+| TNO-002 | Abrir lectura | Pulsar el indicador. | Se ejecuta la acción para activar el modo lectura. | Superada |
+| TNO-003 | Indicador de cierre | Mostrar la tarjeta en modo lectura. | Aparece el indicador «Cerrar». | Superada |
+| TNO-004 | Cerrar lectura | Pulsar el indicador de cierre. | Se ejecuta la acción para recuperar el modo decisión. | Superada |
+| TNO-005 | Desplazamiento del significado | Arrastrar verticalmente el contenido en modo lectura. | El texto puede desplazarse dentro de su área de lectura. | Superada |
+
+**Resultado actual:** 5 pruebas superadas de 5.
+
+### 3.7. TarjetaDeslizable — gestos habilitados y deshabilitados
+
+**Archivo:** `test/components/seleccion/tarjeta_deslizable_test.dart`
+
+**Objetivo:** comprobar que el componente puede deshabilitar sus gestos de decisión.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| TDS-001 | Bloqueo de gestos | Realizar un arrastre con `gestosHabilitados == false`. | No se ejecuta `onSwipe` ni se registra ninguna decisión. | Superada |
+
+**Resultado actual:** 1 prueba superada de 1.
+
+### 3.8. SeleccionNombresScreen — modo lectura
+
+**Archivo:** `test/components/seleccion/seleccion_nombres_screen_test.dart`
+
+**Objetivo:** comprobar la integración del modo lectura con el flujo de selección.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| SNS-001 | Bloqueo y recuperación de gestos | Activar lectura, intentar deslizar, cerrar lectura y volver a deslizar. | Durante la lectura no se guarda ninguna elección accidental. Al cerrar, el gesto vuelve a funcionar y guarda correctamente la elección. | Superada |
+
+**Resultado actual:** 1 prueba superada de 1.
+
+Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNombresScreen, TarjetaNombre y TarjetaDeslizable. No sustituye a la validación física de los gestos en dispositivos Android e iOS.
 
 ## 4. Resumen de cobertura
 
@@ -179,7 +220,14 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | InicioScreen | 20 | 20 | 0 |
 | InvitacionPartidaDialog | 8 | 8 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
-| **Total** | **55** | **55** | **0** |
+| TarjetaNombre | 5 | 5 | 0 |
+| TarjetaDeslizable | 1 | 1 | 0 |
+| SeleccionNombresScreen | 1 | 1 | 0 |
+| **Total** | **62** | **62** | **0** |
+
+El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`.
+
+La suite global contiene 105 tests superados, incluyendo pruebas técnicas y de repositorios fake.
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios falsos.
 
@@ -191,14 +239,14 @@ Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su 
 
 Los siguientes componentes forman parte del alcance previsto en la estrategia de pruebas. Sus casos individuales se incorporarán a este catálogo antes de implementar sus correspondientes archivos de test.
 
-| Área | Componente | Archivo de test previsto | Estado |
+| Área | Componente | Archivo de test | Estado |
 |---|---|---|---|
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Pendiente |
-| Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Pendiente |
-| Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Pendiente |
+| Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Parcial: modo lectura cubierto |
+| Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Parcial: bloqueo de gestos cubierto |
+| Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Pendiente |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Pendiente |
-| Widgets | TarjetaNombre | `test/components/widgets/tarjeta_nombre_test.dart` | Pendiente |
 | Widgets | TarjetaNombreReverso | `test/components/widgets/tarjeta_nombre_reverso_test.dart` | Pendiente |
 | Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Pendiente |
 | Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Pendiente |
@@ -225,6 +273,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 21/12/2026 | Se incorporan siete pruebas de modo lectura: cinco de TarjetaNombre, una de TarjetaDeslizable y una de SeleccionNombresScreen. El catálogo alcanza 62 pruebas de componentes superadas. La suite global alcanza 105 tests superados y `flutter analyze` termina sin incidencias. Queda pendiente la validación manual en dispositivos físicos Android e iOS. |
 | 17/12/2026 | Se completa el bloque de InicioScreen con INI-013 a INI-020. Se documentan INV-001 a INV-008 y UNR-001 a UNR-015. El catálogo alcanza 55 pruebas de componentes superadas: Acceso (6), Perfil (6), Inicio (20), Invitaciones (8) y Unirse a partida (15). Tras INI-020, el usuario confirma `flutter test` y `flutter analyze` sin errores. |
 | 16/12/2026 | Se validan las 12 pruebas de InicioScreen (INI-001 a INI-012). Las 24 pruebas de componentes definidas están superadas. La suite global alcanza 66/66 pruebas superadas y `flutter analyze` finaliza sin avisos. |
 | 16/12/2026 | Se validan las 6 pruebas de PerfilScreen. Las 12 pruebas de AccesoScreen y PerfilScreen están superadas. |

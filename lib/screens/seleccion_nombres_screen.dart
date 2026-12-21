@@ -34,6 +34,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
   bool _cargando = true;
   bool _segundaVuelta = false;
   bool _terminado = false;
+  bool _modoLectura = false;
 
   final GlobalKey _tarjetaCapturaKey = GlobalKey();
 
@@ -58,6 +59,13 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
       _desplazamientoActual = desplazamiento;
     });
   }
+
+  void _alternarModoLectura() {
+  setState(() {
+    _modoLectura = !_modoLectura;
+    _desplazamientoActual = Offset.zero;
+  });
+}
 
   Future<void> _abrirNombresGuardados() async {
     await Navigator.push(
@@ -181,6 +189,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
         _estados[nombre.id] = estadoGuardado;
         _baraja.removeAt(0);
 
+        _modoLectura = false;
         _desplazamientoActual = Offset.zero;
 
         if (!_segundaVuelta && estado != EstadoEleccion.descartado) {
@@ -262,6 +271,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
                     TarjetaDeslizable(
                       key: ValueKey(nombreActual.id),
                       itemId: nombreActual.id,
+                      gestosHabilitados: !_modoLectura,
                       direccionesPermitidas: const {
                         DireccionTarjeta.izquierda,
                         DireccionTarjeta.derecha,
@@ -275,6 +285,8 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
                         genero: widget.partida.genero,
                         estado: _estados[nombreActual.id],
                         captureKey: _tarjetaCapturaKey,
+                        modoLectura: _modoLectura,
+                        onAlternarModoLectura: _alternarModoLectura,
                       ),
                     ),
                     Positioned.fill(child: _construirIndicadorArrastre()),
