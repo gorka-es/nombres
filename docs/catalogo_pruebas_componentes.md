@@ -227,7 +227,7 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 105 tests superados.
+La suite global contiene 106 tests superados. Este total incluye la nueva prueba de flujo E2E-10, además de las pruebas de componentes, técnicas y de repositorios fake.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -271,6 +271,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 21/12/2026 | Se incorpora y supera E2E-10 en `test/suites/inicio_carga_partidas_test.dart`, comprobando el error y el reintento de carga de partidas en InicioScreen. La suite global alcanza 106 tests superados y `flutter analyze` termina sin errores. Se mantienen las 62 pruebas de componentes documentadas. |
 | 21/12/2026 | Se incorporan siete pruebas de modo lectura: cinco de TarjetaNombre, una de TarjetaDeslizable y una de SeleccionNombresScreen. El catálogo alcanza 62 pruebas de componentes superadas. La suite global alcanza 105 tests superados y `flutter analyze` termina sin incidencias. Queda pendiente la validación manual en dispositivos físicos Android e iOS. |
 | 17/12/2026 | Se completa el bloque de InicioScreen con INI-013 a INI-020. Se documentan INV-001 a INV-008 y UNR-001 a UNR-015. El catálogo alcanza 55 pruebas de componentes superadas: Acceso (6), Perfil (6), Inicio (20), Invitaciones (8) y Unirse a partida (15). Tras INI-020, el usuario confirma `flutter test` y `flutter analyze` sin errores. |
 | 16/12/2026 | Se validan las 12 pruebas de InicioScreen (INI-001 a INI-012). Las 24 pruebas de componentes definidas están superadas. La suite global alcanza 66/66 pruebas superadas y `flutter analyze` finaliza sin avisos. |

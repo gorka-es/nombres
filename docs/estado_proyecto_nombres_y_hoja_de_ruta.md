@@ -297,9 +297,9 @@ El total de pruebas de componentes no debe confundirse con el total de tests del
 El usuario ha confirmado:
 
 - `flutter analyze`: sin errores ni avisos.
-- `flutter test`: 105 tests superados (`105 All tests passed!`).
+- `flutter test`: 106 tests superados (`106 All tests passed!`).
 
-Las 105 pruebas incluyen componentes, pruebas técnicas y pruebas de repositorios fake.
+Las 106 pruebas incluyen las 62 pruebas de componentes documentadas, además de pruebas técnicas, de repositorios fake y el nuevo flujo E2E-10.
 
 
 ### Entorno y tecnología de pruebas
@@ -350,8 +350,15 @@ La revisión funcional y la clasificación técnica están completadas.
 
 Las pruebas de componentes actuales cubren partes de esos escenarios, incluyendo la invitación y la aceptación desde InicioScreen. Sin embargo, no debe afirmarse que los 24 escenarios E2E estén implementados como flujos completos.
 
-**Bloqueo conocido:**
-- E2E-10 requiere corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en `InicioScreen`.
+**E2E-10 — Superado:**
+
+- Se ha corregido el tratamiento de errores durante la carga de partidas en `InicioScreen`.
+- Se muestra un indicador de carga, un mensaje de error y una opción para reintentar.
+- Se ha incorporado `test/suites/inicio_carga_partidas_test.dart`.
+- La prueba utiliza `FakePartidasRepository` para provocar un error inicial y comprobar la recuperación mediante un segundo intento.
+- La prueba está superada y no necesita Supabase real.
+
+Esto no significa que los 24 escenarios E2E estén implementados como flujos completos. Los restantes siguen pendientes de planificación y ejecución.
 
 ### Integración Supabase y backend real
 
@@ -378,9 +385,7 @@ Antes de retirarla se comparará su cobertura con las nuevas pruebas y se conser
 
 ## 6. Próximos pasos acordados
 
-La implementación de los componentes actualmente documentados está completada.
-
-El siguiente trabajo queda pendiente de planificación. Se mantienen los siguientes bloques:
+E2E-10 está resuelto y superado. Los siguientes trabajos se centran en ampliar la cobertura sin duplicar pruebas existentes y preparar la validación contra un backend independiente.
 
 ### Validación pendiente — Modo lectura
 
@@ -392,22 +397,16 @@ El siguiente trabajo queda pendiente de planificación. Se mantienen los siguien
 
 Las pruebas automatizadas de Flutter Web están superadas. Esta validación física sigue pendiente.
 
-
-### Bloque 1 — Tratamiento de errores en InicioScreen
-
-- Revisar el tratamiento de errores durante la carga de partidas.
-- Resolver el bloqueo de E2E-10.
-- Incorporar un mecanismo de reintento verificable si procede.
-
-### Bloque 2 — Flujos controlados
+### Bloque 1 — Flujos controlados adicionales
 
 - Continuar con los escenarios E2E que aporten cobertura adicional real.
 - Utilizar `flutter_test` y `testWidgets`.
 - Reutilizar los cinco fakes existentes.
 - No duplicar pruebas de componentes que ya cubran suficientemente un comportamiento.
+- Mantener E2E-10 como caso superado.
 - No utilizar `integration_test` para Chrome.
 
-### Bloque 3 — Preparación de Supabase staging
+### Bloque 2 — Preparación de Supabase staging
 
 Crear un proyecto Supabase independiente destinado exclusivamente a pruebas.
 
@@ -420,7 +419,7 @@ Antes de utilizarlo:
 
 No utilizar el proyecto Supabase actual para pruebas destructivas.
 
-### Bloque 4 — Pruebas de integración Supabase
+### Bloque 3 — Pruebas de integración Supabase
 
 Implementar pruebas con las implementaciones reales de los repositorios.
 
@@ -428,7 +427,7 @@ Comenzar por `NombresSupabaseRepository` y ampliar progresivamente al resto de r
 
 Comprobar lectura, transformación de datos, operaciones de escritura, permisos y gestión de errores.
 
-### Bloque 5 — Validación con backend real
+### Bloque 4 — Validación con backend real
 
 Ejecutar en Supabase staging las validaciones complementarias identificadas en el plan E2E.
 
@@ -440,17 +439,20 @@ Comprobar especialmente:
 - Consulta de participantes.
 - Sincronización Realtime con dos usuarios.
 
-### Bloque 6 — Regresión e integración continua
+### Bloque 5 — Regresión e integración continua
 
 Seleccionar las pruebas críticas de las suites existentes y configurar posteriormente la ejecución automatizada en CI.
 
-Revisar el workflow de despliegue existente antes de introducir cambios. No alterar el despliegue como efecto colateral de incorporar pruebas.
+- Ejecutar las suites de pruebas.
+- Ejecutar el análisis estático.
+- Revisar el workflow de despliegue existente antes de introducir cambios.
+- No alterar el despliegue como efecto colateral de incorporar pruebas.
 
-**Estado: pendiente.**
+### Mantenimiento de las suites existentes
 
-Configurar la ejecución automatizada de las suites y el análisis estático.
+`test/suites/auth_y_ciclo_vida_test.dart` continúa en el proyecto.
 
-Revisar el workflow de despliegue existente antes de introducir cambios. No alterar el despliegue como efecto colateral de incorporar pruebas.
+Antes de retirarla se comparará su cobertura con las nuevas pruebas y se conservarán los comportamientos útiles que todavía no estén protegidos.
 
 ---
 
@@ -476,34 +478,30 @@ Revisar el workflow de despliegue existente antes de introducir cambios. No alte
 
 
 
-### Trabajo en curso
+### Estado de la rama de trabajo
 
-**Estado: funcionalidad de modo lectura implementada y pruebas automatizadas superadas.**
+La rama de trabajo es `tests-componentes`.
 
-La rama `tests-componentes` contiene la implementación del modo lectura en:
+**Funcionalidades y pruebas incorporadas:**
 
-- `lib/widgets/tarjeta_nombre.dart`
-- `lib/widgets/tarjeta_deslizable.dart`
-- `lib/screens/seleccion_nombres_screen.dart`
+- Modo lectura de tarjetas, publicado en GitHub en el commit `02ab77f`.
+- Tratamiento de errores y reintentos de carga de partidas en `InicioScreen`.
+- Prueba E2E-10 en `test/suites/inicio_carga_partidas_test.dart`.
 
-Cobertura incorporada:
+**Validación local confirmada:**
 
-- 5 tests de TarjetaNombre.
-- 1 test de TarjetaDeslizable.
-- 1 test de SeleccionNombresScreen.
+- `flutter analyze`: sin errores.
+- `flutter test`: 106 tests superados.
 
-Validación confirmada:
-- `flutter analyze`: sin incidencias.
-- `flutter test`: 105 tests superados.
+**Pendiente:**
 
-Pendientes:
-- Validación manual de gestos en dispositivos físicos.
-- Resolver el bloqueo E2E-10.
-- Continuar con los flujos controlados que aporten cobertura adicional.
-- Preparar Supabase staging para las pruebas de backend real.
+- Validación manual del modo lectura en dispositivos físicos.
+- Continuar los flujos controlados que aporten cobertura adicional.
+- Preparar Supabase staging y las pruebas de integración.
+- Validar el backend real y configurar CI.
 - Revisar la suite antigua antes de retirarla.
 
-La implementación está publicada en GitHub en la rama `tests-componentes`, mediante el commit `40e2232` y queda pendiente la validación manual en dispositivos físicos Android e iOS.
+Los cambios de E2E-10 están validados localmente, pero todavía están pendientes de commit y publicación en GitHub.
 
 La rama `local` permanece intacta.
 

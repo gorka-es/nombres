@@ -38,6 +38,8 @@ class InicioScreen extends StatefulWidget {
 class _InicioScreenState extends State<InicioScreen> {
   List<Partida> partidas = [];
   bool _cerrandoSesion = false;
+  bool _cargandoPartidas = false;
+  bool _errorCargaPartidas = false;
 
   @override
   void initState() {
@@ -46,13 +48,31 @@ class _InicioScreenState extends State<InicioScreen> {
   }
 
   Future<void> _cargarPartidas() async {
-    final lista = await widget.partidasRepository.obtenerPartidas();
-
-    if (!mounted) return;
+    if (_cargandoPartidas) return;
 
     setState(() {
-      partidas = lista;
+      _cargandoPartidas = true;
+      _errorCargaPartidas = false;
     });
+
+    try {
+      final lista = await widget.partidasRepository.obtenerPartidas();
+
+      if (!mounted) return;
+
+      setState(() {
+        partidas = lista;
+        _cargandoPartidas = false;
+        _errorCargaPartidas = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _cargandoPartidas = false;
+        _errorCargaPartidas = true;
+      });
+    }
   }
 
   Future<void> _cerrarSesion() async {
@@ -276,17 +296,50 @@ class _InicioScreenState extends State<InicioScreen> {
                   ),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: partidas.isEmpty
-                        ? _pantallaVacia()
-                        : ListView.separated(
-                            itemCount: partidas.length,
-                            padding: const EdgeInsets.only(bottom: 16),
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              return _tarjetaPartida(partidas[index]);
-                            },
-                          ),
+                    child: _cargandoPartidas
+                        ? const Center(
+                            child: CircularProgressIndicator(),
+                          )
+                        : _errorCargaPartidas
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.cloud_off_outlined,
+                                      size: 48,
+                                      color: AppTheme.verdeOliva,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'No se han podido cargar las partidas.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: AppTheme.textoPrincipal,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    OutlinedButton.icon(
+                                      onPressed: _cargarPartidas,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('Reintentar'),
+                                      key: const ValueKey('inicio_reintentar_carga'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : partidas.isEmpty
+                                ? _pantallaVacia()
+                                : ListView.separated(
+                                    itemCount: partidas.length,
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 12),
+                                    itemBuilder: (context, index) {
+                                      return _tarjetaPartida(partidas[index]);
+                                    },
+                                  ),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
