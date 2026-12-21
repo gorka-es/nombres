@@ -195,6 +195,15 @@ class FakeEleccionesRepository implements EleccionesRepository {
     }
   }
 
+  /// Sustituye las elecciones compartidas para preparar cambios en tiempo real.
+  void establecerEleccionesCompartidas(
+    List<EleccionCompartida> elecciones,
+  ) {
+    _eleccionesCompartidas
+      ..clear()
+      ..addAll(elecciones);
+  }
+
   /// Permite establecer directamente una elección para preparar pruebas.
   void establecerEleccion({
     required int partidaId,

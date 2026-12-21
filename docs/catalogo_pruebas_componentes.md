@@ -211,6 +211,43 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 
 Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNombresScreen, TarjetaNombre y TarjetaDeslizable. No sustituye a la validación física de los gestos en dispositivos Android e iOS.
 
+### 3.9. NuevaPartidaScreen
+
+**Archivo:** `test/components/inicio/nueva_partida_screen_test.dart`
+
+**Objetivo:** comprobar la visualización de las opciones de género y la devolución del resultado seleccionado mediante la navegación.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| NPA-001 | Contenido inicial | Abrir la pantalla. | Se muestran el título, las instrucciones y las dos opciones de género. | Superada |
+| NPA-002 | Selección masculina | Pulsar «Nombres masculinos». | La pantalla devuelve `Masculino` y se cierra. | Superada |
+| NPA-003 | Selección femenina | Pulsar «Nombres femeninos». | La pantalla devuelve `Femenino` y se cierra. | Superada |
+| NPA-004 | Navegación | Abrir la pantalla y seleccionar una opción. | Se regresa a la pantalla anterior con el resultado seleccionado. | Superada |
+
+**Resultado actual:** 4 pruebas superadas de 4.
+
+### 3.10. NombresGuardadosScreen
+
+**Archivo:** `test/components/guardados/nombres_guardados_screen_test.dart`
+
+**Objetivo:** comprobar la carga de nombres guardados, la clasificación de favoritos y coincidencias, los estados vacíos, la recuperación ante errores y la actualización de datos.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| NGU-001 | Carga inicial | Abrir la pantalla manteniendo pendiente la carga de datos. | Se muestra el indicador de carga y, al finalizar, aparece el contenido. | Superada |
+| NGU-002 | Carga por género | Abrir una partida masculina y otra femenina. | Se consultan los nombres correspondientes al género de cada partida. | Superada |
+| NGU-003 | Inclusión Unisex | Abrir partidas con `incluirUnisex` activado y desactivado. | Los nombres unisex solo se consultan cuando la opción está activada. | Superada |
+| NGU-004 | Mis favoritos | Cargar elecciones propias positivas. | Se muestran los nombres con estado `meGusta` o `favorito`, ordenados alfabéticamente. | Superada |
+| NGU-005 | Coincidencias | Cargar elecciones de varios participantes. | Se muestran los nombres con al menos dos elecciones positivas, ordenados alfabéticamente. | Superada |
+| NGU-006 | Listas vacías | Abrir las secciones sin resultados. | Se muestra el mensaje vacío correspondiente a favoritos o coincidencias. | Superada |
+| NGU-007 | Error y reintento | Provocar un error durante la carga y después recuperar el repositorio. | Se muestra el error y se permite reintentar correctamente. | Superada |
+| NGU-008 | Actualización manual | Pulsar «Actualizar». | Se vuelven a consultar los nombres y las elecciones guardadas. | Superada |
+| NGU-009 | Cambios en tiempo real | Emitir un cambio desde el stream de elecciones. | Se recargan los datos y se actualizan las listas. | Superada |
+| NGU-010 | Comparar participantes | Abrir la sección de coincidencias y pulsar «Comparar participantes». | Se abre `ComparacionCoincidenciasScreen` con la partida y los repositorios correspondientes. | Superada |
+
+**Resultado actual:** 10 pruebas superadas de 10.
+
+
 ## 4. Resumen de cobertura
 
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
@@ -218,12 +255,14 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | AccesoScreen | 6 | 6 | 0 |
 | PerfilScreen | 6 | 6 | 0 |
 | InicioScreen | 20 | 20 | 0 |
+| NuevaPartidaScreen | 4 | 4 | 0 |
+| NombresGuardadosScreen | 10 | 10 | 0 |
 | InvitacionPartidaDialog | 8 | 8 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
 | TarjetaNombre | 5 | 5 | 0 |
 | TarjetaDeslizable | 1 | 1 | 0 |
 | SeleccionNombresScreen | 1 | 1 | 0 |
-| **Total** | **62** | **62** | **0** |
+| **Total** | **76** | **76** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
@@ -239,7 +278,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Área | Componente | Archivo de test | Estado |
 |---|---|---|---|
-| Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Pendiente |
+| Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Superada |
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Parcial: modo lectura cubierto |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Parcial: bloqueo de gestos cubierto |
 | Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
@@ -271,6 +310,9 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 21/12/2026 | Se incorporan y superan diez pruebas de NombresGuardadosScreen (NGU-001 a NGU-010). Se comprueba la carga, clasificación, errores, reintentos, actualización manual, cambios en tiempo real y navegación a comparación. El catálogo alcanza 76 pruebas de componentes superadas. |
+| 21/12/2026 | Se definen diez escenarios de prueba para NombresGuardadosScreen (NGU-001 a NGU-010), cubriendo carga, clasificación de favoritos y coincidencias, estados vacíos, errores, actualización manual, cambios en tiempo real y navegación a comparación. Pendientes de implementación. |
+| 21/12/2026 | Se incorporan y superan cuatro pruebas de NuevaPartidaScreen (NPA-001 a NPA-004), comprobando el contenido inicial, la selección de género y el resultado de navegación. El catálogo alcanza 66 pruebas de componentes superadas. |
 | 21/12/2026 | Se incorpora y supera E2E-10 en `test/suites/inicio_carga_partidas_test.dart`, comprobando el error y el reintento de carga de partidas en InicioScreen. La suite global alcanza 106 tests superados y `flutter analyze` termina sin errores. Se mantienen las 62 pruebas de componentes documentadas. |
 | 21/12/2026 | Se incorporan siete pruebas de modo lectura: cinco de TarjetaNombre, una de TarjetaDeslizable y una de SeleccionNombresScreen. El catálogo alcanza 62 pruebas de componentes superadas. La suite global alcanza 105 tests superados y `flutter analyze` termina sin incidencias. Queda pendiente la validación manual en dispositivos físicos Android e iOS. |
 | 17/12/2026 | Se completa el bloque de InicioScreen con INI-013 a INI-020. Se documentan INV-001 a INV-008 y UNR-001 a UNR-015. El catálogo alcanza 55 pruebas de componentes superadas: Acceso (6), Perfil (6), Inicio (20), Invitaciones (8) y Unirse a partida (15). Tras INI-020, el usuario confirma `flutter test` y `flutter analyze` sin errores. |
