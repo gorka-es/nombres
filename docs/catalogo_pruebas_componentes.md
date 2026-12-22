@@ -197,19 +197,28 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 
 **Resultado actual:** 1 prueba superada de 1.
 
-### 3.8. SeleccionNombresScreen — modo lectura
+### 3.8. SeleccionNombresScreen
 
 **Archivo:** `test/components/seleccion/seleccion_nombres_screen_test.dart`
 
-**Objetivo:** comprobar la integración del modo lectura con el flujo de selección.
+**Objetivo:** comprobar la carga de la baraja, la aplicación de las elecciones, la gestión de nombres descartados y favoritos, las dos vueltas de selección y la integración del modo lectura.
 
 | ID | Escenario | Acción | Resultado esperado | Estado |
 |---|---|---|---|---|
 | SNS-001 | Bloqueo y recuperación de gestos | Activar lectura, intentar deslizar, cerrar lectura y volver a deslizar. | Durante la lectura no se guarda ninguna elección accidental. Al cerrar, el gesto vuelve a funcionar y guarda correctamente la elección. | Superada |
+| SNS-002 | Carga inicial | Abrir una partida masculina. | Se cargan los nombres del género correspondiente y se muestra la baraja. | Superada |
+| SNS-003 | Género y Unisex | Abrir una partida masculina con Unisex activado. | Se consultan los nombres masculinos y los unisex, sin consultar los femeninos. | Superada |
+| SNS-004 | Nombres descartados previamente | Cargar nombres con elecciones anteriores, incluyendo alguno descartado. | Los nombres descartados no aparecen en la baraja. | Superada |
+| SNS-005 | Baraja vacía | Abrir una partida sin nombres disponibles. | Se muestra la pantalla de finalización sin provocar errores. | Superada |
+| SNS-006 | Error de carga | Provocar un error al cargar los nombres. | Se muestra un mensaje de error y la pantalla no intenta construir una tarjeta inexistente. | Superada |
+| SNS-007 | Descartar nombre | Deslizar una tarjeta hacia la izquierda. | Se guarda la elección con estado `descartado` y se retira el nombre de la primera vuelta. | Superada |
+| SNS-008 | Me gusta | Deslizar una tarjeta hacia la derecha. | Se guarda el estado `meGusta` y el nombre pasa a la segunda vuelta. | Superada |
+| SNS-009 | Marcar favorito | Deslizar una tarjeta hacia arriba. | Se guarda el estado `favorito` y el nombre pasa a la segunda vuelta. | Superada |
+| SNS-010 | Segunda vuelta | Terminar la primera vuelta con nombres que no han sido descartados. | Se inicia una segunda vuelta con los nombres que deben repetirse. | Superada |
 
-**Resultado actual:** 1 prueba superada de 1.
+**Resultado actual:** 10 pruebas superadas de 10.
 
-Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNombresScreen, TarjetaNombre y TarjetaDeslizable. No sustituye a la validación física de los gestos en dispositivos Android e iOS.
+Esta prueba utiliza repositorios fake y comprueba la integración entre SeleccionNombresScreen, TarjetaNombre y TarjetaDeslizable. No sustituye a la validación física de los gestos en dispositivos Android e iOS.
 
 ### 3.9. NuevaPartidaScreen
 
@@ -317,6 +326,8 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 **Resultado actual:** 6 pruebas superadas de 6.
 
+## 4. Resumen de cobertura
+
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
 |---|---:|---:|---:|
 | AccesoScreen | 6 | 6 | 0 |
@@ -330,14 +341,14 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | UnirsePartidaDialog | 15 | 15 | 0 |
 | TarjetaNombre | 5 | 5 | 0 |
 | TarjetaDeslizable | 1 | 1 | 0 |
-| SeleccionNombresScreen | 1 | 1 | 0 |
+| SeleccionNombresScreen | 10 | 10 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
 | MiAplicacion | 6 | 6 | 0 |
-| **Total** | **102** | **102** | **0** |
+| **Total** | **111** | **111** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 146 tests superados. Este total incluye las pruebas de componentes, E2E-10, las pruebas técnicas y las de repositorios fake.
+La suite global contiene las pruebas de componentes, las pruebas E2E, las pruebas técnicas y las de repositorios fake. El último recuento documentado era de 146 tests superados; el nuevo total global queda pendiente de confirmar con la salida de `flutter test`.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -350,7 +361,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Área | Componente | Archivo de test | Estado |
 |---|---|---|---|
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Superada |
-| Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Parcial: modo lectura cubierto |
+| Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Superada |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Parcial: bloqueo de gestos cubierto |
 | Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
@@ -381,6 +392,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se incorporan y superan diez pruebas de SeleccionNombresScreen (SNS-001 a SNS-010), cubriendo carga, filtrado, errores, elecciones, segunda vuelta e integración del modo lectura. El catálogo alcanza 111 pruebas de componentes superadas. `flutter analyze` termina sin incidencias. |
 | 22/12/2026 | Se incorporan y superan seis pruebas de MiAplicacion (APP-001 a APP-006). El catálogo alcanza 102 pruebas de componentes superadas. |
 | 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaFragmentada (TFR-001 a TFR-005). El catálogo alcanza 96 pruebas de componentes superadas. |
 | 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaNombreReverso (TNR-001 a TNR-005), comprobando renderizado, dimensiones, bordes, propagación de interacciones y estabilidad del pintor. El catálogo alcanza 91 pruebas de componentes superadas y la suite global 135 tests superados. `flutter analyze` termina sin incidencias. |

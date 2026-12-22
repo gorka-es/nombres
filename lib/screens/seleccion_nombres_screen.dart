@@ -34,6 +34,7 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
   bool _cargando = true;
   bool _segundaVuelta = false;
   bool _terminado = false;
+  bool _errorCarga = false;
   bool _modoLectura = false;
 
   final GlobalKey _tarjetaCapturaKey = GlobalKey();
@@ -139,11 +140,8 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
 
       setState(() {
         _cargando = false;
+        _errorCarga = true;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se han podido cargar los nombres.')),
-      );
     }
   }
 
@@ -243,7 +241,17 @@ class _SeleccionNombresScreenState extends State<SeleccionNombresScreen> {
           ),
         ],
       ),
-      body: _cargando
+      body: _errorCarga
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'No se han podido cargar los nombres.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : _cargando
           ? const Center(
               child: CircularProgressIndicator(color: AppTheme.verdeOliva),
             )
