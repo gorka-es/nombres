@@ -117,8 +117,9 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | INI-018 | Sin repositorio de invitaciones | Abrir InicioScreen sin `InvitacionesRepository`. | El botón «Unirme a una partida» aparece deshabilitado. | Superada |
 | INI-019 | Usuario no autenticado | Intentar unirse con repositorio disponible pero sin `usuarioId`. | Se muestra el mensaje de error y no se abre el diálogo ni se acepta ninguna invitación. | Superada |
 | INI-020 | Aceptación correcta de invitación | Introducir un código válido y aceptar desde InicioScreen. | Se normaliza el código, se recargan partidas y elecciones, se actualiza la lista y se muestra el nombre de la partida. | Superada |
+| INI-021 | Límite del nombre de partida | Introducir más de 40 caracteres en el campo del nombre. | El campo impide introducir más de 40 caracteres. | Superada |
 
-**Resultado actual:** 20 pruebas superadas de 20.
+**Resultado actual:** 21 pruebas superadas de 21.
 
 ---
 
@@ -347,7 +348,7 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 |---|---:|---:|---:|
 | AccesoScreen | 6 | 6 | 0 |
 | PerfilScreen | 6 | 6 | 0 |
-| InicioScreen | 20 | 20 | 0 |
+| InicioScreen | 21 | 21 | 0 |
 | NuevaPartidaScreen | 4 | 4 | 0 |
 | NombresGuardadosScreen | 10 | 10 | 0 |
 | ComparacionCoincidenciasScreen | 10 | 10 | 0 |
@@ -359,7 +360,7 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 | SeleccionNombresScreen | 10 | 10 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
 | MiAplicacion | 6 | 6 | 0 |
-| **Total** | **126** | **126** | **0** |
+| **Total** | **127** | **127** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
@@ -407,6 +408,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se incorpora y supera INI-021, comprobando el límite de 40 caracteres del nombre de partida. InicioScreen alcanza 21/21 pruebas superadas y el catálogo alcanza 127/127 pruebas de componentes superadas. `flutter analyze` y `flutter test` terminan sin incidencias. |
 | 22/12/2026 | Se incorporan y superan las nueve pruebas adicionales de TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. El componente alcanza 14/14 pruebas superadas. `flutter analyze` y `flutter test` terminan sin incidencias. El catálogo alcanza 126 pruebas de componentes superadas. |
 | 22/12/2026 | Se definen nueve escenarios adicionales para TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. Pendientes de implementación y ejecución. |
 | 22/12/2026 | Se incorporan y superan las siete pruebas de TarjetaDeslizable (TDS-001 a TDS-007), cubriendo gestos deshabilitados, umbrales, direcciones permitidas, aceptación y rechazo de decisiones, callbacks y cambio de tarjeta. El catálogo alcanza 117 pruebas de componentes superadas. `flutter analyze` y `flutter test` terminan sin incidencias. |

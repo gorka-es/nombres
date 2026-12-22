@@ -615,5 +615,37 @@ void main() {
         expect(find.text('Te has unido a «Partida recibida».'), findsOneWidget);
       },
     );
+    testWidgets('INI-021 limita el nombre de partida a 40 caracteres', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_masculino')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_unisex_si')));
+      await tester.pumpAndSettle();
+
+      final campoNombre = find.byKey(const ValueKey('nueva_partida_nombre'));
+
+      expect(campoNombre, findsOneWidget);
+
+      await tester.enterText(
+        campoNombre,
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ12345678901234567890',
+      );
+      await tester.pump();
+
+      final textoIntroducido = tester
+          .widget<TextField>(campoNombre)
+          .controller!
+          .text;
+
+      expect(textoIntroducido.length, 40);
+      expect(tester.widget<TextField>(campoNombre).maxLength, 40);
+    });
   });
 }
