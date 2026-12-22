@@ -182,8 +182,17 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | TNO-003 | Indicador de cierre | Mostrar la tarjeta en modo lectura. | Aparece el indicador «Cerrar». | Superada |
 | TNO-004 | Cerrar lectura | Pulsar el indicador de cierre. | Se ejecuta la acción para recuperar el modo decisión. | Superada |
 | TNO-005 | Desplazamiento del significado | Arrastrar verticalmente el contenido en modo lectura. | El texto puede desplazarse dentro de su área de lectura. | Superada |
+| TNO-006 | Mostrar nombre | Construir la tarjeta con un nombre de prueba. | Se muestra el nombre recibido en la tarjeta. | Superada |
+| TNO-007 | Mostrar referencias | Construir la tarjeta con referencias disponibles. | Se muestran las referencias recibidas. | Superada |
+| TNO-008 | Referencias vacías | Construir la tarjeta sin referencias. | Se muestra «Sin referencias disponibles». | Superada |
+| TNO-009 | Significado vacío | Construir la tarjeta sin significado. | Se muestra «Significado no disponible». | Superada |
+| TNO-010 | Estado me gusta | Construir la tarjeta con `EstadoEleccion.meGusta`. | Se muestra el icono de corazón y el texto «Te gusta». | Superada |
+| TNO-011 | Estado favorito | Construir la tarjeta con `EstadoEleccion.favorito`. | Se muestra el icono de estrella y el texto «Tu favorito». | Superada |
+| TNO-012 | Estado descartado | Construir la tarjeta con `EstadoEleccion.descartado`. | No se muestra ningún indicador de elección. | Superada |
+| TNO-013 | Dimensiones | Construir la tarjeta y comprobar sus dimensiones. | La tarjeta conserva unas dimensiones de 320 × 520. | Superada |
+| TNO-014 | Clave de captura | Construir la tarjeta pasando una `GlobalKey` mediante `captureKey`. | La clave queda asociada al `RepaintBoundary` de la tarjeta. | Superada |
 
-**Resultado actual:** 5 pruebas superadas de 5.
+**Resultado actual:** 14 pruebas superadas de 14.
 
 ### 3.7. TarjetaDeslizable — gestos y decisiones
 
@@ -345,12 +354,12 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 | InvitacionPartidaDialog | 8 | 8 | 0 |
 | TarjetaNombreReverso | 5 | 5 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
-| TarjetaNombre | 5 | 5 | 0 |
+| TarjetaNombre | 14 | 14 | 0 |
 | TarjetaDeslizable | 7 | 7 | 0 |
 | SeleccionNombresScreen | 10 | 10 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
 | MiAplicacion | 6 | 6 | 0 |
-| **Total** | **117** | **117** | **0** |
+| **Total** | **126** | **126** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
@@ -369,7 +378,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Superada |
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Superada |
 | Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Superada |
-| Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
+| Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Superada |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
 | Selección | TarjetaNombreReverso | `test/components/seleccion/tarjeta_nombre_reverso_test.dart` | Superada |
@@ -398,6 +407,8 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se incorporan y superan las nueve pruebas adicionales de TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. El componente alcanza 14/14 pruebas superadas. `flutter analyze` y `flutter test` terminan sin incidencias. El catálogo alcanza 126 pruebas de componentes superadas. |
+| 22/12/2026 | Se definen nueve escenarios adicionales para TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. Pendientes de implementación y ejecución. |
 | 22/12/2026 | Se incorporan y superan las siete pruebas de TarjetaDeslizable (TDS-001 a TDS-007), cubriendo gestos deshabilitados, umbrales, direcciones permitidas, aceptación y rechazo de decisiones, callbacks y cambio de tarjeta. El catálogo alcanza 117 pruebas de componentes superadas. `flutter analyze` y `flutter test` terminan sin incidencias. |
 | 22/12/2026 | Se definen seis escenarios adicionales para TarjetaDeslizable (TDS-002 a TDS-007), cubriendo umbrales, direcciones permitidas, aceptación y rechazo de decisiones, callbacks y cambio de tarjeta. Pendientes de implementación y ejecución. |
 | 22/12/2026 | Se incorporan y superan diez pruebas de SeleccionNombresScreen (SNS-001 a SNS-010), cubriendo carga, filtrado, errores, elecciones, segunda vuelta e integración del modo lectura. El catálogo alcanza 111 pruebas de componentes superadas. `flutter analyze` termina sin incidencias. |
