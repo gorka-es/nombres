@@ -284,6 +284,22 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 **Resultado actual:** 5 pruebas superadas de 5.
 
+### 3.13. TarjetaFragmentada
+
+**Archivo:** `test/components/widgets/tarjeta_fragmentada_test.dart`
+
+**Objetivo:** comprobar el dibujo de los fragmentos de la tarjeta durante la animación y la detección de cambios que requieren repintado.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| TFR-001 | Pintado inicial | Ejecutar el pintor con progreso 0. | Se dibuja la imagen sin provocar errores. | Superada |
+| TFR-002 | Fragmentación intermedia | Ejecutar el pintor con progreso 0.5. | Se dibujan los fragmentos desplazados y rotados sin provocar errores. | Superada |
+| TFR-003 | Fragmentación completa | Ejecutar el pintor con progreso 1. | Se completa el dibujo de la fragmentación sin provocar errores. | Superada |
+| TFR-004 | Cambio de progreso | Comparar dos pintores con la misma imagen y distinto progreso. | `shouldRepaint` devuelve `true`. Si el progreso no cambia, devuelve `false`. | Superada |
+| TFR-005 | Cambio de imagen | Comparar dos pintores con imágenes distintas y el mismo progreso. | `shouldRepaint` devuelve `true`. Si la imagen no cambia, devuelve `false`. | Superada |
+
+**Resultado actual:** 5 pruebas superadas de 5.
+
 ## 4. Resumen de cobertura
 
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
@@ -300,11 +316,12 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | TarjetaNombre | 5 | 5 | 0 |
 | TarjetaDeslizable | 1 | 1 | 0 |
 | SeleccionNombresScreen | 1 | 1 | 0 |
-| **Total** | **91** | **91** | **0** |
+| TarjetaFragmentada | 5 | 5 | 0 |
+| **Total** | **96** | **96** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 135 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
+La suite global contiene 140 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -323,7 +340,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
 | Selección | TarjetaNombreReverso | `test/components/seleccion/tarjeta_nombre_reverso_test.dart` | Superada |
-| Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Pendiente |
+| Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Superada |
 | Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Pendiente |
 
 ---
