@@ -3,7 +3,7 @@
 
 **Proyecto:** Aplicación elección nombre  
 **Rama de trabajo:** `tests-componentes`  
-**Última actualización:** 21/12/2026  
+**Última actualización:** 22/12/2026
 **Estado:** Actualizado
 
 ---
@@ -268,6 +268,22 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 **Resultado actual:** 10 pruebas superadas de 10.
 
+### 3.12. TarjetaNombreReverso
+
+**Archivo:** `test/components/seleccion/tarjeta_nombre_reverso_test.dart`
+
+**Objetivo:** comprobar el renderizado del reverso de la tarjeta, sus dimensiones, el recorte visual, el comportamiento de sus interacciones y la estabilidad del pintor.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| TNR-001 | Renderizado | Mostrar TarjetaNombreReverso. | Se construye correctamente el componente y su CustomPaint. | Superada |
+| TNR-002 | Dimensiones | Inspeccionar el tamaño del componente. | Mantiene 320 × 520. | Superada |
+| TNR-003 | Bordes | Inspeccionar el ClipRRect. | Se utiliza un radio de 28. | Superada |
+| TNR-004 | Interacciones | Pulsar sobre el reverso con un detector de gestos debajo. | El reverso no intercepta el toque y el detector inferior lo recibe. | Superada |
+| TNR-005 | Pintor estático | Comprobar si el pintor necesita repintarse sin cambios. | El pintor devuelve false para shouldRepaint cuando no cambian sus propiedades. | Superada |
+
+**Resultado actual:** 5 pruebas superadas de 5.
+
 ## 4. Resumen de cobertura
 
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
@@ -279,15 +295,16 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | NombresGuardadosScreen | 10 | 10 | 0 |
 | ComparacionCoincidenciasScreen | 10 | 10 | 0 |
 | InvitacionPartidaDialog | 8 | 8 | 0 |
+| TarjetaNombreReverso | 5 | 5 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
 | TarjetaNombre | 5 | 5 | 0 |
 | TarjetaDeslizable | 1 | 1 | 0 |
 | SeleccionNombresScreen | 1 | 1 | 0 |
-| **Total** | **86** | **86** | **0** |
+| **Total** | **91** | **91** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 130 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
+La suite global contiene 135 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -305,7 +322,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
-| Widgets | TarjetaNombreReverso | `test/components/widgets/tarjeta_nombre_reverso_test.dart` | Pendiente |
+| Selección | TarjetaNombreReverso | `test/components/seleccion/tarjeta_nombre_reverso_test.dart` | Superada |
 | Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Pendiente |
 | Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Pendiente |
 
@@ -331,6 +348,8 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaNombreReverso (TNR-001 a TNR-005), comprobando renderizado, dimensiones, bordes, propagación de interacciones y estabilidad del pintor. El catálogo alcanza 91 pruebas de componentes superadas y la suite global 135 tests superados. `flutter analyze` termina sin incidencias. |
+| 22/12/2026 | Se definen cinco escenarios de prueba para TarjetaNombreReverso (TNR-001 a TNR-005), cubriendo renderizado, dimensiones, bordes, interacciones y estabilidad del pintor. Pendientes de implementación y ejecución. |
 | 21/12/2026 | Se incorporan y superan diez pruebas de ComparacionCoincidenciasScreen (COC-001 a COC-010). Se comprueban carga, género, inclusión Unisex, umbral, ordenación, resumen, detalle de participantes, estado vacío, errores, reintentos y actualización de datos. El catálogo alcanza 86 pruebas de componentes superadas y la suite global 130 tests superados. `flutter analyze` termina sin incidencias. |
 | 21/12/2026 | Se definen diez escenarios de prueba para ComparacionCoincidenciasScreen (COC-001 a COC-010), cubriendo carga, filtrado, ordenación, resumen, detalle de participantes, estado vacío, errores, reintentos y actualización de datos. Pendientes de implementación. |
 | 21/12/2026 | Se incorporan y superan diez pruebas de NombresGuardadosScreen (NGU-001 a NGU-010). Se comprueba la carga, clasificación, errores, reintentos, actualización manual, cambios en tiempo real y navegación a comparación. El catálogo alcanza 76 pruebas de componentes superadas. |
