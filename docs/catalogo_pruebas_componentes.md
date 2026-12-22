@@ -300,7 +300,22 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 
 **Resultado actual:** 5 pruebas superadas de 5.
 
-## 4. Resumen de cobertura
+### 3.14. MiAplicacion
+
+**Archivo:** `test/components/app/mi_aplicacion_test.dart`
+
+**Objetivo:** comprobar el enrutamiento inicial según el estado de autenticación, la gestión del perfil y la carga y reutilización de datos durante el ciclo de vida de la aplicación.
+
+| ID | Escenario | Acción | Resultado esperado | Estado |
+|---|---|---|---|---|
+| APP-001 | Sin sesión | Abrir la aplicación sin sesión activa. | Se muestra AccesoScreen y no se realizan cargas de perfil, partidas ni elecciones. | Superada |
+| APP-002 | Sesión sin identificador | Establecer una sesión autenticada sin identificador de usuario. | Se muestra el indicador de carga y no se intenta obtener el perfil. | Superada |
+| APP-003 | Perfil vacío | Autenticar un usuario cuyo perfil está vacío. | Se muestra PerfilScreen y no se cargan partidas ni elecciones. | Superada |
+| APP-004 | Perfil válido | Autenticar un usuario con perfil válido. | Se cargan partidas y elecciones una vez y se muestra InicioScreen. | Superada |
+| APP-005 | Reutilización de cargas | Reconstruir la aplicación manteniendo el mismo usuario. | No se repiten las consultas de perfil, partidas ni elecciones. | Superada |
+| APP-006 | Cambio de sesión | Cambiar de usuario, cerrar sesión y volver a iniciar sesión. | Se actualizan los datos del usuario y se limpian los futuros cacheados al cerrar sesión. | Superada |
+
+**Resultado actual:** 6 pruebas superadas de 6.
 
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
 |---|---:|---:|---:|
@@ -317,11 +332,12 @@ Esta prueba utiliza repositorios fake y comprueba la conexión entre SeleccionNo
 | TarjetaDeslizable | 1 | 1 | 0 |
 | SeleccionNombresScreen | 1 | 1 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
-| **Total** | **96** | **96** | **0** |
+| MiAplicacion | 6 | 6 | 0 |
+| **Total** | **102** | **102** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
-La suite global contiene 140 tests superados. Este total incluye E2E-10, las pruebas de componentes, las pruebas técnicas y las de repositorios fake.
+La suite global contiene 146 tests superados. Este total incluye las pruebas de componentes, E2E-10, las pruebas técnicas y las de repositorios fake.
 
 Las cifras se actualizarán cuando se incorporen nuevos casos y se compruebe su ejecución.
 
@@ -341,7 +357,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
 | Selección | TarjetaNombreReverso | `test/components/seleccion/tarjeta_nombre_reverso_test.dart` | Superada |
 | Widgets | TarjetaFragmentada | `test/components/widgets/tarjeta_fragmentada_test.dart` | Superada |
-| Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Pendiente |
+| Aplicación | MiAplicacion | `test/components/app/mi_aplicacion_test.dart` | Superada |
 
 ---
 
@@ -365,6 +381,8 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se incorporan y superan seis pruebas de MiAplicacion (APP-001 a APP-006). El catálogo alcanza 102 pruebas de componentes superadas. |
+| 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaFragmentada (TFR-001 a TFR-005). El catálogo alcanza 96 pruebas de componentes superadas. |
 | 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaNombreReverso (TNR-001 a TNR-005), comprobando renderizado, dimensiones, bordes, propagación de interacciones y estabilidad del pintor. El catálogo alcanza 91 pruebas de componentes superadas y la suite global 135 tests superados. `flutter analyze` termina sin incidencias. |
 | 22/12/2026 | Se definen cinco escenarios de prueba para TarjetaNombreReverso (TNR-001 a TNR-005), cubriendo renderizado, dimensiones, bordes, interacciones y estabilidad del pintor. Pendientes de implementación y ejecución. |
 | 21/12/2026 | Se incorporan y superan diez pruebas de ComparacionCoincidenciasScreen (COC-001 a COC-010). Se comprueban carga, género, inclusión Unisex, umbral, ordenación, resumen, detalle de participantes, estado vacío, errores, reintentos y actualización de datos. El catálogo alcanza 86 pruebas de componentes superadas y la suite global 130 tests superados. `flutter analyze` termina sin incidencias. |
