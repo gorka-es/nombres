@@ -185,17 +185,23 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 
 **Resultado actual:** 5 pruebas superadas de 5.
 
-### 3.7. TarjetaDeslizable — gestos habilitados y deshabilitados
+### 3.7. TarjetaDeslizable — gestos y decisiones
 
 **Archivo:** `test/components/seleccion/tarjeta_deslizable_test.dart`
 
-**Objetivo:** comprobar que el componente puede deshabilitar sus gestos de decisión.
+**Objetivo:** comprobar el reconocimiento de gestos, las direcciones permitidas, los umbrales de decisión, los callbacks y la recuperación o sustitución de tarjetas.
 
 | ID | Escenario | Acción | Resultado esperado | Estado |
 |---|---|---|---|---|
 | TDS-001 | Bloqueo de gestos | Realizar un arrastre con `gestosHabilitados == false`. | No se ejecuta `onSwipe` ni se registra ninguna decisión. | Superada |
+| TDS-002 | Arrastre insuficiente | Arrastrar la tarjeta sin alcanzar el 45 % de la dimensión correspondiente de la pantalla. | No se ejecuta `onSwipe` y la tarjeta vuelve al centro. | Pendiente |
+| TDS-003 | Dirección no permitida | Arrastrar la tarjeta en una dirección que no esté incluida en `direccionesPermitidas`. | No se ejecuta `onSwipe` y la tarjeta vuelve al centro. | Pendiente |
+| TDS-004 | Deslizamiento aceptado | Completar un deslizamiento válido y actualizar `itemId` desde el callback. | `onSwipe` recibe la dirección correcta y devuelve `true`; al cambiar `itemId`, se acepta la nueva tarjeta. | Pendiente |
+| TDS-005 | Decisión rechazada | Completar un deslizamiento válido y hacer que `onSwipe` devuelva `false`. | La tarjeta vuelve al centro y se restablece su estado. | Pendiente |
+| TDS-006 | Callbacks del arrastre y la decisión | Arrastrar y completar un deslizamiento válido. | `onDragUpdate` recibe las posiciones del arrastre y `onSwipeStart` se invoca con la dirección reconocida antes de ejecutar `onSwipe`. | Pendiente |
+| TDS-007 | Cambio de tarjeta | Cambiar `itemId` mientras la tarjeta tiene un desplazamiento. | Se reinicia el desplazamiento y el estado interno asociado a la tarjeta anterior. | Pendiente |
 
-**Resultado actual:** 1 prueba superada de 1.
+**Resultado actual:** 1 prueba superada de 7.
 
 ### 3.8. SeleccionNombresScreen
 
@@ -340,11 +346,11 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 | TarjetaNombreReverso | 5 | 5 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
 | TarjetaNombre | 5 | 5 | 0 |
-| TarjetaDeslizable | 1 | 1 | 0 |
+| TarjetaDeslizable | 7 | 1 | 6 |
 | SeleccionNombresScreen | 10 | 10 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
 | MiAplicacion | 6 | 6 | 0 |
-| **Total** | **111** | **111** | **0** |
+| **Total** | **117** | **111** | **6** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
@@ -362,7 +368,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 |---|---|---|---|
 | Inicio | NuevaPartidaScreen | `test/components/inicio/nueva_partida_screen_test.dart` | Superada |
 | Selección | SeleccionNombresScreen | `test/components/seleccion/seleccion_nombres_screen_test.dart` | Superada |
-| Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | Parcial: bloqueo de gestos cubierto |
+| Selección | TarjetaDeslizable | `test/components/seleccion/tarjeta_deslizable_test.dart` | En curso: 1 de 7 pruebas superada |
 | Selección | TarjetaNombre | `test/components/seleccion/tarjeta_nombre_test.dart` | Parcial: modo lectura cubierto |
 | Guardados | NombresGuardadosScreen | `test/components/guardados/nombres_guardados_screen_test.dart` | Superada |
 | Guardados | ComparacionCoincidenciasScreen | `test/components/guardados/comparacion_coincidencias_screen_test.dart` | Superada |
@@ -392,6 +398,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 22/12/2026 | Se definen seis escenarios adicionales para TarjetaDeslizable (TDS-002 a TDS-007), cubriendo umbrales, direcciones permitidas, aceptación y rechazo de decisiones, callbacks y cambio de tarjeta. Pendientes de implementación y ejecución. |
 | 22/12/2026 | Se incorporan y superan diez pruebas de SeleccionNombresScreen (SNS-001 a SNS-010), cubriendo carga, filtrado, errores, elecciones, segunda vuelta e integración del modo lectura. El catálogo alcanza 111 pruebas de componentes superadas. `flutter analyze` termina sin incidencias. |
 | 22/12/2026 | Se incorporan y superan seis pruebas de MiAplicacion (APP-001 a APP-006). El catálogo alcanza 102 pruebas de componentes superadas. |
 | 22/12/2026 | Se incorporan y superan cinco pruebas de TarjetaFragmentada (TFR-001 a TFR-005). El catálogo alcanza 96 pruebas de componentes superadas. |
