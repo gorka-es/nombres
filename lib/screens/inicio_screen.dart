@@ -8,6 +8,7 @@ import '../repositories/nombres_repository.dart';
 import '../repositories/elecciones_repository.dart';
 import '../repositories/invitaciones_repository.dart';
 import '../theme/app_theme.dart';
+import '../theme/genero_visual.dart';
 import 'invitacion_partida_dialog.dart';
 import 'nueva_partida_screen.dart';
 import 'seleccion_nombres_screen.dart';
@@ -297,49 +298,49 @@ class _InicioScreenState extends State<InicioScreen> {
                   const SizedBox(height: 16),
                   Expanded(
                     child: _cargandoPartidas
-                        ? const Center(
-                            child: CircularProgressIndicator(),
-                          )
+                        ? const Center(child: CircularProgressIndicator())
                         : _errorCargaPartidas
-                            ? Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.cloud_off_outlined,
-                                      size: 48,
-                                      color: AppTheme.verdeOliva,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    const Text(
-                                      'No se han podido cargar las partidas.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: AppTheme.textoPrincipal,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    OutlinedButton.icon(
-                                      onPressed: _cargarPartidas,
-                                      icon: const Icon(Icons.refresh),
-                                      label: const Text('Reintentar'),
-                                      key: const ValueKey('inicio_reintentar_carga'),
-                                    ),
-                                  ],
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.cloud_off_outlined,
+                                  size: 48,
+                                  color: AppTheme.verdeOliva,
                                 ),
-                              )
-                            : partidas.isEmpty
-                                ? _pantallaVacia()
-                                : ListView.separated(
-                                    itemCount: partidas.length,
-                                    padding: const EdgeInsets.only(bottom: 16),
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(height: 12),
-                                    itemBuilder: (context, index) {
-                                      return _tarjetaPartida(partidas[index]);
-                                    },
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'No se han podido cargar las partidas.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppTheme.textoPrincipal,
+                                    fontSize: 15,
                                   ),
+                                ),
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: _cargarPartidas,
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Reintentar'),
+                                  key: const ValueKey(
+                                    'inicio_reintentar_carga',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : partidas.isEmpty
+                        ? _pantallaVacia()
+                        : ListView.separated(
+                            itemCount: partidas.length,
+                            padding: const EdgeInsets.only(bottom: 16),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              return _tarjetaPartida(partidas[index]);
+                            },
+                          ),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
@@ -417,13 +418,9 @@ class _InicioScreenState extends State<InicioScreen> {
   }
 
   Widget _tarjetaPartida(Partida partida) {
-    final esMasculino = partida.genero == 'Masculino';
-
-    final color = esMasculino ? AppTheme.verdeOliva : const Color(0xFFAD8C78);
-
-    final icono = esMasculino
-        ? Icons.eco_outlined
-        : Icons.local_florist_outlined;
+    final color = GeneroVisual.color(partida.genero);
+    final fondo = GeneroVisual.fondo(partida.genero);
+    final icono = GeneroVisual.icono(partida.genero);
 
     // En producción todas las partidas de Supabase tienen creadorId.
     // El valor null se conserva como compatibilidad con el repositorio local.
@@ -467,7 +464,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
+                    color: fondo,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(icono, color: color, size: 27),

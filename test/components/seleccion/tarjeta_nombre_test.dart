@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nombres/models/eleccion_nombre.dart';
 import 'package:nombres/models/nombre.dart';
 import 'package:nombres/widgets/tarjeta_nombre.dart';
+import 'package:nombres/theme/app_theme.dart';
 
 void main() {
   const nombrePrueba = Nombre(
@@ -360,5 +361,85 @@ void main() {
         isA<RepaintBoundary>(),
       );
     });
+  });
+  group('TarjetaNombre - icono según género del nombre', () {
+    testWidgets(
+      'TNO-015: muestra el icono femenino aunque la partida sea masculina',
+      (tester) async {
+        const nombreFemenino = Nombre(
+          id: 'nombre-femenino',
+          nombre: 'Ane',
+          genero: 'Femenino',
+          referencias: 'Origen vasco',
+          significado: 'Significado de prueba',
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: TarjetaNombre(
+                  nombre: nombreFemenino,
+                  genero: 'Masculino',
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final icono = tester.widget<Icon>(find.byIcon(Icons.face_3_rounded));
+
+        expect(icono.color, const Color(0xFFAD8C78));
+        expect(find.byIcon(Icons.face_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TNO-016: muestra el icono unisex aunque la partida sea femenina',
+      (tester) async {
+        const nombreUnisex = Nombre(
+          id: 'nombre-unisex',
+          nombre: 'Alex',
+          genero: 'Unisex',
+          referencias: 'Uso internacional',
+          significado: 'Significado de prueba',
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: TarjetaNombre(nombre: nombreUnisex, genero: 'Femenino'),
+              ),
+            ),
+          ),
+        );
+
+        final icono = tester.widget<Icon>(find.byIcon(Icons.person_rounded));
+
+        expect(icono.color, const Color(0xFF858477));
+        expect(find.byIcon(Icons.face_3_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TNO-017: muestra el icono masculino según el género del nombre',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: TarjetaNombre(nombre: nombrePrueba, genero: 'Femenino'),
+              ),
+            ),
+          ),
+        );
+
+        final icono = tester.widget<Icon>(find.byIcon(Icons.face_rounded));
+
+        expect(icono.color, AppTheme.verdeOliva);
+        expect(find.byIcon(Icons.face_3_rounded), findsNothing);
+      },
+    );
   });
 }

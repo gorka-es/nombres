@@ -1,9 +1,9 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../models/nombre.dart';
 import '../models/eleccion_nombre.dart';
 import '../theme/app_theme.dart';
+import '../theme/genero_visual.dart';
 
 class TarjetaNombre extends StatelessWidget {
   final Nombre nombre;
@@ -28,15 +28,9 @@ class TarjetaNombre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final esMasculino = genero == 'Masculino';
-
-    final colorAcento = esMasculino
-        ? AppTheme.verdeOliva
-        : const Color(0xFFAD8C78);
-
-    final colorFondo = esMasculino
-        ? AppTheme.verdeClaro
-        : const Color(0xFFF0E5DC);
+    final colorAcento = GeneroVisual.color(nombre.genero);
+    final colorFondo = GeneroVisual.fondo(nombre.genero);
+    final iconoGenero = GeneroVisual.icono(nombre.genero);
 
     return Center(
       child: RepaintBoundary(
@@ -83,7 +77,7 @@ class TarjetaNombre extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              Icons.spa_outlined,
+                              iconoGenero,
                               color: colorAcento,
                               size: 29,
                             ),
