@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nombres/models/partida.dart';
 import 'package:nombres/screens/inicio_screen.dart';
 import 'package:nombres/models/invitacion_partida.dart';
+import 'package:nombres/theme/genero_visual.dart';
 
 import '../../support/fakes/fake_auth_repository.dart';
 import '../../support/fakes/fake_elecciones_repository.dart';
@@ -613,6 +614,67 @@ void main() {
 
         // Se muestra la confirmación con el nombre de la partida.
         expect(find.text('Te has unido a «Partida recibida».'), findsOneWidget);
+      },
+    );
+    testWidgets('INI-021 limita el nombre de partida a 40 caracteres', (
+      tester,
+    ) async {
+      await mostrarPantalla(tester);
+
+      await tester.tap(find.byKey(const ValueKey('inicio_nueva_partida')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_masculino')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nueva_partida_unisex_si')));
+      await tester.pumpAndSettle();
+
+      final campoNombre = find.byKey(const ValueKey('nueva_partida_nombre'));
+
+      expect(campoNombre, findsOneWidget);
+
+      await tester.enterText(
+        campoNombre,
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ12345678901234567890',
+      );
+      await tester.pump();
+
+      final textoIntroducido = tester
+          .widget<TextField>(campoNombre)
+          .controller!
+          .text;
+
+      expect(textoIntroducido.length, 40);
+      expect(tester.widget<TextField>(campoNombre).maxLength, 40);
+    });
+    testWidgets(
+      'INI-022 muestra el icono y color según el género de cada partida',
+      (tester) async {
+        partidasRepository
+          ..agregarPartida(crearPartida(id: 1, nombre: 'Partida masculina'))
+          ..agregarPartida(
+            crearPartida(id: 2, nombre: 'Partida femenina', genero: 'Femenino'),
+          )
+          ..agregarPartida(
+            crearPartida(id: 3, nombre: 'Partida unisex', genero: 'Unisex'),
+          );
+
+        await mostrarPantalla(tester);
+
+        final iconoMasculino = tester.widget<Icon>(
+          find.byIcon(Icons.face_rounded),
+        );
+        final iconoFemenino = tester.widget<Icon>(
+          find.byIcon(Icons.face_3_rounded),
+        );
+        final iconoUnisex = tester.widget<Icon>(
+          find.byIcon(Icons.person_rounded),
+        );
+
+        expect(iconoMasculino.color, GeneroVisual.masculinoColor);
+        expect(iconoFemenino.color, GeneroVisual.femeninoColor);
+        expect(iconoUnisex.color, GeneroVisual.unisexColor);
       },
     );
   });

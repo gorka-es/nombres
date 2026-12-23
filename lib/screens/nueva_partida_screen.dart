@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/genero_visual.dart';
 
 class NuevaPartidaScreen extends StatelessWidget {
   const NuevaPartidaScreen({super.key});
@@ -69,9 +70,9 @@ class NuevaPartidaScreen extends StatelessWidget {
                   context,
                   titulo: 'Nombres masculinos',
                   descripcion: 'Descubre nombres de niño',
-                  icono: Icons.face_rounded,
-                  color: AppTheme.verdeOliva,
-                  fondo: AppTheme.verdeClaro,
+                  icono: GeneroVisual.masculinoIcono,
+                  color: GeneroVisual.masculinoColor,
+                  fondo: GeneroVisual.masculinoFondo,
                   genero: 'Masculino',
                   key: const ValueKey('nueva_partida_masculino'),
                 ),
@@ -82,9 +83,9 @@ class NuevaPartidaScreen extends StatelessWidget {
                   context,
                   titulo: 'Nombres femeninos',
                   descripcion: 'Descubre nombres de niña',
-                  icono: Icons.face_3_rounded,
-                  color: const Color(0xFFAD8C78),
-                  fondo: const Color(0xFFF0E5DC),
+                  icono: GeneroVisual.femeninoIcono,
+                  color: GeneroVisual.femeninoColor,
+                  fondo: GeneroVisual.femeninoFondo,
                   genero: 'Femenino',
                   key: const ValueKey('nueva_partida_femenino'),
                 ),

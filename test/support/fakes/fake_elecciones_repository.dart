@@ -19,6 +19,9 @@ class FakeEleccionesRepository implements EleccionesRepository {
 
   final List<EleccionCompartida> _eleccionesCompartidas;
 
+  /// Permite simular respuestas con identificadores ajenos al catálogo.
+  bool devolverEleccionesFueraDelCatalogo = false;
+
   final StreamController<void> _controladorCambios =
       StreamController<void>.broadcast(sync: true);
 
@@ -109,9 +112,11 @@ class FakeEleccionesRepository implements EleccionesRepository {
     }
 
     return List<EleccionCompartida>.unmodifiable(
-      _eleccionesCompartidas.where(
-        (eleccion) => nombresIds.contains(eleccion.nombreId),
-      ),
+      devolverEleccionesFueraDelCatalogo
+          ? _eleccionesCompartidas
+          : _eleccionesCompartidas.where(
+              (eleccion) => nombresIds.contains(eleccion.nombreId),
+            ),
     );
   }
 
@@ -193,6 +198,13 @@ class FakeEleccionesRepository implements EleccionesRepository {
     if (!_controladorCambios.isClosed) {
       _controladorCambios.add(null);
     }
+  }
+
+  /// Sustituye las elecciones compartidas para preparar cambios en tiempo real.
+  void establecerEleccionesCompartidas(List<EleccionCompartida> elecciones) {
+    _eleccionesCompartidas
+      ..clear()
+      ..addAll(elecciones);
   }
 
   /// Permite establecer directamente una elección para preparar pruebas.

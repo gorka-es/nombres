@@ -1,6 +1,6 @@
 # Aplicación Nombres — Estrategia de pruebas y criterios de calidad
 
-**Última actualización:** 17 de diciembre de 2026  
+**Última actualización:** 21 de diciembre de 2026  
 **Proyecto:** Aplicación elección nombre  
 **Repositorio:** [https://github.com/gorka-es/nombres](https://github.com/gorka-es/nombres)
 
@@ -174,13 +174,16 @@ Estado actual:
 - E2E-14, E2E-19, E2E-23 y E2E-24 necesitan dos usuarios de prueba para validar los comportamientos reales correspondientes.
 - Las dependencias RPC y Realtime están identificadas en el plan.
 - Existen fakes reutilizables para los cinco repositorios principales.
-- No existe todavía una suite `integration_test/` ni está declarada su dependencia en `pubspec.yaml`.
+- No existe una suite `integration_test` implementada. La dependencia permanece declarada en `dev_dependencies` de `pubspec.yaml`, pero no se utilizará para automatizar las pruebas en Chrome.
 
 La clasificación detallada y los requisitos de cada caso se mantienen en `plan_de_pruebas_e2e.md`.
 
 Por tanto:
 - La revisión funcional y la clasificación técnica están completadas.
-- El siguiente trabajo es auditar los selectores y las claves `Key`, preparar la infraestructura `integration_test`, revisar los fakes y resolver el bloqueo de E2E-10.
+- Continuar implementando los flujos controlados mediante `flutter_test` y `testWidgets`.
+- Revisar los fakes y la cobertura existente antes de añadir pruebas.
+- Resolver el bloqueo de E2E-10.
+- Preparar Supabase staging para las validaciones de backend real.
 - Se implementarán primero los E2E controlados.
 - Los casos que requieran backend real quedarán pendientes hasta disponer del entorno separado de Supabase staging.
 
@@ -489,7 +492,7 @@ No abordar todas las suites simultáneamente. El orden es:
 2. **Plan de componentes:** completado y aprobado.
 3. **Implementación de componentes:** completada para los grupos documentados en `docs/catalogo_pruebas_componentes.md`.
 4. **Revisión E2E:** completada. Los 24 escenarios están revisados funcional y técnicamente, y clasificados según sus dependencias en `docs/plan_de_pruebas_e2e.md`.
-5. **Flujos controlados:** se utilizará `flutter_test` y `testWidgets` con repositorios fake y dependencias inyectadas. Antes de crear nuevos tests se comprobará qué escenarios ya están cubiertos por pruebas de componentes.
+5. **Flujos controlados:** en curso. Se utilizan `flutter_test`, `testWidgets`, repositorios fake y dependencias inyectadas. Se han completado los grupos de componentes documentados y se han añadido pruebas para el modo lectura de tarjetas. Se continuará con los escenarios que aporten cobertura adicional sin duplicar pruebas existentes.
 6. **Resolución de E2E-10:** corregir el tratamiento de errores y el mecanismo de reintento de carga de partidas en InicioScreen antes de considerar válido ese escenario.
 7. **Preparación de Supabase staging:** crear un proyecto independiente antes de implementar o ejecutar pruebas que necesiten backend real.
 8. **Integración Supabase:** comenzar por `NombresSupabaseRepository` y ampliar progresivamente las pruebas a los demás repositorios y operaciones de backend.
@@ -551,20 +554,39 @@ La rama `local` se mantiene intacta.
 
 Los fakes permiten configurar resultados y errores, registrar llamadas y argumentos, controlar operaciones asíncronas y mantener estado de prueba.
 
+
 **Pruebas de componentes**
-- `AccesoScreen`: 6 pruebas superadas.
-- `PerfilScreen`: 6 pruebas superadas.
-- `InicioScreen`: 20 pruebas superadas.
-- `InvitacionPartidaDialog`: 8 pruebas superadas.
-- `UnirsePartidaDialog`: 15 pruebas superadas.
-- Total del catálogo de componentes: 55 pruebas superadas.
 
-El detalle y el estado de cada caso se mantienen en `docs/catalogo_pruebas_componentes.md`.
+- AccesoScreen: 6 pruebas superadas.
+- PerfilScreen: 6 pruebas superadas.
+- InicioScreen: 20 pruebas superadas.
+- InvitacionPartidaDialog: 8 pruebas superadas.
+- UnirsePartidaDialog: 15 pruebas superadas.
+- TarjetaNombre: 5 pruebas superadas.
+- TarjetaDeslizable: 1 prueba superada.
+- SeleccionNombresScreen: 1 prueba de integración controlada superada.
 
-**Validación más reciente confirmada**
-- Tras completar INI-020, el usuario confirmó que `flutter test` termina sin errores.
-- Tras completar INI-020, el usuario confirmó que `flutter analyze` termina sin incidencias.
-- No se registra aquí un total global de tests ejecutados, para evitar confundir los tests de componentes con los tests técnicos y de fakes.
+Total del catálogo: 62 pruebas de componentes superadas.
+
+**Validación global más reciente**
+
+El usuario ha confirmado:
+- `flutter analyze`: sin errores ni avisos.
+- `flutter test`: 105 tests superados.
+
+El total de 105 incluye también pruebas técnicas y de repositorios fake. No debe confundirse con el inventario de 62 pruebas de componentes.
+
+**Cobertura nueva: modo lectura**
+
+Se han incorporado siete tests para comprobar:
+- Apertura y cierre del modo lectura.
+- Indicadores «Leer» y «Cerrar».
+- Desplazamiento vertical de la descripción.
+- Bloqueo de gestos de decisión mientras se lee.
+- Recuperación de los gestos al cerrar el modo lectura.
+
+La validación automatizada se ha realizado en Flutter Web. Queda pendiente la comprobación manual en dispositivos físicos Android e iOS.
+
 
 **Entorno de pruebas**
 - Sistema de trabajo: Windows.
@@ -585,6 +607,9 @@ La revisión funcional y la clasificación técnica de los 24 escenarios están 
 - INI-020 comprueba la aceptación correcta de una invitación desde InicioScreen, la recarga de partidas y elecciones y la actualización de la lista.
 - INV-001 a INV-008 cubren el diálogo de invitación.
 - UNR-001 a UNR-015 cubren el diálogo de unión.
+- El modo lectura de tarjetas está cubierto parcialmente mediante cinco pruebas de TarjetaNombre, una de TarjetaDeslizable y una de SeleccionNombresScreen.
+- Estas pruebas comprueban que el texto puede leerse mediante desplazamiento vertical, que los gestos de decisión quedan bloqueados durante la lectura y que se recuperan al cerrar.
+- Esta cobertura no significa que E2E-16 esté completamente implementado ni que se haya validado el comportamiento táctil en dispositivos físicos.
 
 Estas pruebas no sustituyen a una validación de backend real ni significan que los 24 escenarios E2E estén implementados como flujos completos.
 

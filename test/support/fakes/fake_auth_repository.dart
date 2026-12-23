@@ -105,6 +105,14 @@ class FakeAuthRepository implements AuthRepository {
     emitirCambioAutenticacion();
   }
 
+  /// Simula una sesión autenticada cuyo identificador todavía no está disponible.
+  void establecerSesionSinUsuarioId() {
+    _autenticado = true;
+    _usuarioId = null;
+
+    emitirCambioAutenticacion();
+  }
+
   /// Simula la eliminación de una sesión.
   void limpiarSesion() {
     _autenticado = false;

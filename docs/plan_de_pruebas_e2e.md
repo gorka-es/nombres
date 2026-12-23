@@ -1,5 +1,7 @@
 # Plan de Pruebas E2E (End-to-End) — Proyecto `nombres`
 
+**Última actualización:** 21 de diciembre de 2026
+
 Documento técnico que especifica 24 escenarios E2E para comprobar los flujos funcionales de la aplicación.
 
 **Entorno objetivo actual:** Flutter Web en Chrome, ejecutado desde Windows.
@@ -28,7 +30,7 @@ Las pruebas de componentes existentes pueden cubrir partes de estos escenarios. 
 ### Bloque B — Gestión de Partidas
 
 * [ ] `E2E-09` — `E2E_inicio_muestra_estado_vacio_sin_partidas`
-* [ ] `E2E-10` — `E2E_inicio_lista_partidas_y_reintenta_ante_fallo`
+* [x] `E2E-10` — `E2E_inicio_lista_partidas_y_reintenta_ante_fallo`
 * [ ] `E2E-11` — `E2E_nueva_partida_cancela_en_genero_o_unisex`
 * [ ] `E2E-12` — `E2E_nueva_partida_crea_con_nombre_manual_o_automatico`
 * [ ] `E2E-13` — `E2E_eliminar_partida_requiere_confirmacion_y_actualiza`
@@ -69,6 +71,15 @@ Las pruebas de componentes existentes pueden cubrir partes de estos escenarios. 
 6. **Permisos de propietario vs. participante y confirmaciones destructivas (Funcional):**
    * En partidas compartidas (`creadorId != usuarioId`) deben ocultarse acciones exclusivas del creador (y en `PartidasSupabaseRepository.eliminarPartida` se valida `creadorId == usuarioId`).
    * Tanto eliminar partida como revocar invitación exigen confirmación explícita en diálogo modal antes de ejecutar la acción.
+7. **Modo lectura de las tarjetas de selección (Funcional):**
+   * La descripción de TarjetaNombre puede abrirse en modo lectura para permitir consultar textos largos.
+   * El desplazamiento vertical debe mantenerse dentro del área de descripción.
+   * Mientras está activo el modo lectura, TarjetaDeslizable debe tener deshabilitados los gestos de decisión.
+   * Entrar y salir del modo lectura no debe modificar el nombre actual ni su elección.
+   * Al cerrar el modo lectura deben recuperarse los gestos originales.
+   * Al cambiar de nombre debe restablecerse el modo de decisión.
+   * Se debe validar especialmente la competición entre el desplazamiento interno y los gestos de la tarjeta en dispositivos táctiles.
+
 
 ---
 
@@ -163,14 +174,18 @@ Las pruebas de componentes existentes pueden cubrir partes de estos escenarios. 
   * Se renderiza la vista vacía con los textos `'Todo empieza con una elección'` y `'Todavía no tienes partidas.\nCrea la primera y empieza a descubrir nombres.'`.
 
 #### `E2E-10` — `E2E_inicio_lista_partidas_y_reintenta_ante_fallo`
+
 * **Severidad:** Funcional
 * **Módulos involucrados:** `InicioScreen`, `PartidasRepository`
-* **Precondición:** Usuario autenticado con una o más partidas registradas (y escenario alternativo de error en carga).
-* **Acción / Entrada:** Abrir `InicioScreen` y verificar listado; probar recuperación si la carga inicial falla.
+* **Archivo de prueba:** `test/suites/inicio_carga_partidas_test.dart`
+* **Precondición:** Usuario autenticado. Repositorio fake configurado para provocar un error en la carga inicial.
+* **Acción / Entrada:** Abrir `InicioScreen`, comprobar el estado de error y pulsar «Reintentar» después de restablecer el repositorio.
 * **Resultado esperado:**
-- Actualmente, la carga de partidas no dispone de un estado de error controlado ni de una opción para reintentar.
-- Si se produce un error durante la carga, el comportamiento no está gestionado adecuadamente.
-- Este caso queda pendiente de implementación antes de considerarse superado.
+  - Si la carga falla, aparece un mensaje de error y la opción «Reintentar».
+  - No se muestra el estado vacío como si la carga hubiera terminado correctamente.
+  - Al reintentar y recuperar el funcionamiento del repositorio, se muestra la lista de partidas.
+  - La prueba verifica que se realizan dos llamadas al repositorio: la inicial y la del reintento.
+* **Estado:** Superada. Validada mediante `flutter test` con repositorio fake.
 
 #### `E2E-11` — `E2E_nueva_partida_cancela_en_genero_o_unisex`
 * **Severidad:** Funcional
@@ -345,7 +360,7 @@ Las pruebas de componentes existentes pueden cubrir partes de estos escenarios. 
 
 ## 3. Clasificación técnica de los casos E2E
 
-Los 24 casos están clasificados para una versión de ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 no podrá implementarse como prueba válida hasta corregir previamente la carencia detectada en producción.
+Los 24 casos están clasificados para una versión de ejecución controlada mediante repositorios fake y dependencias inyectadas. E2E-10 ya está implementado y superado mediante una prueba controlada con fake.
 
 Esto no significa que todos los casos necesiten validación contra el backend. Solo los casos indicados en esta clasificación requieren comprobaciones complementarias en Supabase staging.
 
@@ -373,7 +388,7 @@ La modalidad controlada se implementará con `flutter_test` y `testWidgets`, uti
 | E2E-07 | Sí | No | No | Ninguna |
 | E2E-08 | Sí | No | No | Ninguna |
 | E2E-09 | Sí | No | No | Ninguna |
-| E2E-10 | Bloqueado* | No | No | Ninguna |
+| E2E-10 | Sí | No | No | Ninguna |
 | E2E-11 | Sí | No | No | Ninguna |
 | E2E-12 | Sí | No | No | Ninguna |
 | E2E-13 | Sí | No | No | Ninguna |
@@ -389,14 +404,26 @@ La modalidad controlada se implementará con `flutter_test` y `testWidgets`, uti
 | E2E-23 | Sí | Sí | Sí | RPC de aceptación de invitación |
 | E2E-24 | Sí | Sí | Sí | Realtime |
 
-\* E2E-10 queda bloqueado hasta corregir en `InicioScreen` el tratamiento de errores y el mecanismo de reintento de la carga de partidas. Una vez corregido, podrá implementarse con fake.
-
 **Cobertura de componentes incorporada desde la última revisión:**
 
 - `E2E-21` y `E2E-22`: los comportamientos de interfaz de invitaciones están cubiertos por `INV-001` a `INV-008`.
 - `E2E-23`: los comportamientos del diálogo de unión están cubiertos por `UNR-001` a `UNR-015`. La disponibilidad de dependencias desde InicioScreen está cubierta por `INI-018` e `INI-019`. La aceptación correcta y actualización de la lista desde InicioScreen está cubierta por `INI-020`.
 
 Esta cobertura aporta evidencia de los componentes y del flujo controlado con fakes, pero no sustituye las comprobaciones del backend real indicadas en la matriz. En particular, la RPC de aceptación debe validarse en Supabase staging.
+
+
+**Cobertura adicional de selección y modo lectura:**
+
+- `TarjetaNombre`: cinco pruebas comprueban los indicadores de apertura y cierre, la activación de la acción y el desplazamiento de la descripción.
+- `TarjetaDeslizable`: una prueba comprueba que no ejecuta decisiones cuando los gestos están deshabilitados.
+- `SeleccionNombresScreen`: una prueba comprueba que los gestos quedan bloqueados durante la lectura, que no se guarda una elección accidental y que, al cerrar la lectura, vuelve a funcionar el gesto de decisión.
+
+Esta cobertura protege parte del comportamiento de E2E-16 mediante pruebas controladas con `testWidgets` y repositorios fake.
+
+No debe marcarse E2E-16 como completado por estas pruebas: todavía queda por comprobar el flujo completo de decisiones, umbrales, segunda vuelta y el resto de comportamientos previstos.
+
+La validación física del modo lectura en Android e iOS también permanece pendiente.
+
 
 ### 3.3. Validaciones complementarias en Supabase staging
 
@@ -477,6 +504,7 @@ Las pruebas automatizadas actuales se ejecutan mediante:
 
 ```bash
 flutter test
+```
 
 No utilizar el proyecto Supabase actual para pruebas destructivas.
 
