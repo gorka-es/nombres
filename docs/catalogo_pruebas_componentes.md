@@ -3,7 +3,7 @@
 
 **Proyecto:** Aplicación elección nombre  
 **Rama de trabajo:** `tests-componentes`  
-**Última actualización:** 22/12/2026
+**Última actualización:** 23/12/2026
 **Estado:** Actualizado
 
 ---
@@ -118,8 +118,9 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | INI-019 | Usuario no autenticado | Intentar unirse con repositorio disponible pero sin `usuarioId`. | Se muestra el mensaje de error y no se abre el diálogo ni se acepta ninguna invitación. | Superada |
 | INI-020 | Aceptación correcta de invitación | Introducir un código válido y aceptar desde InicioScreen. | Se normaliza el código, se recargan partidas y elecciones, se actualiza la lista y se muestra el nombre de la partida. | Superada |
 | INI-021 | Límite del nombre de partida | Introducir más de 40 caracteres en el campo del nombre. | El campo impide introducir más de 40 caracteres. | Superada |
+| INI-022 | Iconos de género de las partidas | Cargar partidas masculinas, femeninas y unisex. | Cada tarjeta muestra el icono y color correspondientes al género de su partida. | Superada |
 
-**Resultado actual:** 21 pruebas superadas de 21.
+**Resultado actual:** 22 pruebas superadas de 22.
 
 ---
 
@@ -192,8 +193,11 @@ Una prueba solo se considerará superada cuando se haya ejecutado y comprobado s
 | TNO-012 | Estado descartado | Construir la tarjeta con `EstadoEleccion.descartado`. | No se muestra ningún indicador de elección. | Superada |
 | TNO-013 | Dimensiones | Construir la tarjeta y comprobar sus dimensiones. | La tarjeta conserva unas dimensiones de 320 × 520. | Superada |
 | TNO-014 | Clave de captura | Construir la tarjeta pasando una `GlobalKey` mediante `captureKey`. | La clave queda asociada al `RepaintBoundary` de la tarjeta. | Superada |
+| TNO-015 | Muestra el icono femenino según el género del nombre | Nombre Ane con género Femenino en una partida masculina. | Muestra `Icons.face_3_rounded` en color `#AD8C78` y no muestra el icono masculino. | Superada |
+| TNO-016 | Muestra el icono unisex según el género del nombre | Nombre Alex con género Unisex en una partida femenina. | Muestra `Icons.person_rounded` en color `#858477` y no muestra el icono femenino. | Superada |
+| TNO-017 | Muestra el icono masculino según el género del nombre | Nombre masculino en una partida femenina. | Muestra `Icons.face_rounded` en `AppTheme.verdeOliva` y no muestra el icono femenino. | Superada |
 
-**Resultado actual:** 14 pruebas superadas de 14.
+**Resultado actual:** 17 pruebas superadas de 17.
 
 ### 3.7. TarjetaDeslizable — gestos y decisiones
 
@@ -248,8 +252,9 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 | NPA-002 | Selección masculina | Pulsar «Nombres masculinos». | La pantalla devuelve `Masculino` y se cierra. | Superada |
 | NPA-003 | Selección femenina | Pulsar «Nombres femeninos». | La pantalla devuelve `Femenino` y se cierra. | Superada |
 | NPA-004 | Navegación | Abrir la pantalla y seleccionar una opción. | Se regresa a la pantalla anterior con el resultado seleccionado. | Superada |
+| NPA-005 | Muestra los iconos y colores de género correctos | Comprobar las opciones masculina y femenina. | Los iconos y colores coinciden con los valores centralizados en `GeneroVisual`. | Superada |
 
-**Resultado actual:** 4 pruebas superadas de 4.
+**Resultado actual:** 5 pruebas superadas de 5.
 
 ### 3.10. NombresGuardadosScreen
 
@@ -342,25 +347,40 @@ Esta prueba utiliza repositorios fake y comprueba la integración entre Seleccio
 
 **Resultado actual:** 6 pruebas superadas de 6.
 
+### 3.15. GeneroVisual
+
+**Archivo:** `test/theme/genero_visual_test.dart`
+**Objetivo:** comprobar la correspondencia centralizada entre género, icono, color y fondo, incluidos los valores desconocidos.
+
+| ID | Prueba | Descripción | Resultado |
+|---|---|---|---|
+| GV-001 | Devuelve el icono y colores masculinos | Comprueba los valores visuales del género masculino. | Superada |
+| GV-002 | Devuelve el icono y colores femeninos | Comprueba los valores visuales del género femenino. | Superada |
+| GV-003 | Devuelve el icono y colores unisex | Comprueba los valores visuales del género unisex. | Superada |
+| GV-004 | Utiliza valores neutros para género desconocido | Comprueba el comportamiento de reserva ante un género no reconocido. | Superada |
+
+**Resultado actual:** 4 pruebas superadas de 4.
+
 ## 4. Resumen de cobertura
 
 | Componente | Pruebas definidas | Superadas | Pendientes de ejecución |
 |---|---:|---:|---:|
 | AccesoScreen | 6 | 6 | 0 |
 | PerfilScreen | 6 | 6 | 0 |
-| InicioScreen | 21 | 21 | 0 |
-| NuevaPartidaScreen | 4 | 4 | 0 |
+| InicioScreen | 22 | 22 | 0 |
+| NuevaPartidaScreen | 5 | 5 | 0 |
 | NombresGuardadosScreen | 10 | 10 | 0 |
 | ComparacionCoincidenciasScreen | 10 | 10 | 0 |
 | InvitacionPartidaDialog | 8 | 8 | 0 |
 | TarjetaNombreReverso | 5 | 5 | 0 |
 | UnirsePartidaDialog | 15 | 15 | 0 |
-| TarjetaNombre | 14 | 14 | 0 |
+| TarjetaNombre | 17 | 17 | 0 |
 | TarjetaDeslizable | 7 | 7 | 0 |
 | SeleccionNombresScreen | 10 | 10 | 0 |
 | TarjetaFragmentada | 5 | 5 | 0 |
 | MiAplicacion | 6 | 6 | 0 |
-| **Total** | **127** | **127** | **0** |
+| GeneroVisual | 4 | 4 | 0 |
+| **Total** | **136** | **136** | **0** |
 
 El total corresponde exclusivamente a las pruebas de componentes inventariadas en este documento. No representa el número total de tests de todos los archivos de `test/`, ya que existen también pruebas técnicas y de repositorios fake.
 
@@ -408,6 +428,7 @@ Los siguientes componentes forman parte del alcance previsto en la estrategia de
 
 | Fecha | Actualización |
 |---|---|
+| 23/12/2026 | Se incorpora GeneroVisual para centralizar iconos y colores de género. Se añaden GV-001 a GV-004, INI-022, NPA-005 y TNO-015 a TNO-017. InicioScreen (22/22), NuevaPartidaScreen (5/5), TarjetaNombre (17/17) y GeneroVisual (4/4) quedan superadas. El catálogo alcanza 136 pruebas de componentes superadas. `flutter test` y `flutter analyze` terminan sin incidencias. |
 | 22/12/2026 | Se incorpora y supera INI-021, comprobando el límite de 40 caracteres del nombre de partida. InicioScreen alcanza 21/21 pruebas superadas y el catálogo alcanza 127/127 pruebas de componentes superadas. `flutter analyze` y `flutter test` terminan sin incidencias. |
 | 22/12/2026 | Se incorporan y superan las nueve pruebas adicionales de TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. El componente alcanza 14/14 pruebas superadas. `flutter analyze` y `flutter test` terminan sin incidencias. El catálogo alcanza 126 pruebas de componentes superadas. |
 | 22/12/2026 | Se definen nueve escenarios adicionales para TarjetaNombre (TNO-006 a TNO-014), cubriendo contenido, estados de elección, dimensiones y clave de captura. Pendientes de implementación y ejecución. |
